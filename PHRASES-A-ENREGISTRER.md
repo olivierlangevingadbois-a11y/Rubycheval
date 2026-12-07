@@ -1,0 +1,208 @@
+# Phrases à enregistrer pour Rubycheval
+
+Merci de prêter ta voix au jeu ! Ces phrases remplacent la lecture : Ruby entend ce qu'il
+faut faire.
+
+## Comment enregistrer
+
+- **Avec quoi :** l'app dictaphone ou mémos vocaux de ton téléphone suffit.
+- **Où :** dans une pièce calme, sans télé ni lave-vaisselle, le téléphone à environ 30 cm
+  de la bouche.
+- **Comment parler :** voix chaleureuse et souriante, **un peu plus lentement que
+  d'habitude**, comme quand tu lis une histoire à Ruby.
+- **Un fichier par phrase,** nommé avec son code. Par exemple `acc-01.m4a`. Le format n'a
+  pas d'importance (m4a, mp3, wav).
+- **Aucun montage à faire.** Laisse une seconde de silence avant et après : je coupe les
+  silences et j'égalise le volume moi-même.
+- **Si tu te trompes,** recommence la phrase et garde seulement la bonne prise.
+- **Tu peux enregistrer par lots.** Le **lot 1** suffit pour les premières versions du jeu.
+
+## Comment me les envoyer
+
+Choisis ce qui est le plus simple pour toi :
+
+- **Google Drive :** mets les fichiers dans un dossier « Rubycheval voix » et dis-le-moi. Je
+  peux les récupérer de mon côté.
+- **GitHub :** sur la page du dépôt, choisis « Add file », puis « Upload files », et dépose
+  les fichiers dans le dossier `voix/`. Seulement si le dépôt est **privé**, sinon ta voix
+  serait publique.
+
+---
+
+## Lot 1 : premières versions (phases 1 à 3)
+
+### Accueil
+
+| Code | Phrase | Quand |
+|---|---|---|
+| acc-01 | Bonjour Ruby ! | À l'ouverture du jeu |
+| acc-02 | Appuie sur ton cheval pour commencer ! | Écran d'accueil |
+| acc-03 | Tes chevaux sont contents de te voir ! | Arrivée à l'écurie |
+| acc-04 | On retourne à l'écurie ! | Bouton « maison » |
+| acc-05 | Tourne la tablette sur le côté ! | Tablette tenue à la verticale |
+| acc-06 | À bientôt, Ruby ! | Quand on quitte |
+
+### Création du cheval
+
+| Code | Phrase | Quand |
+|---|---|---|
+| cre-01 | Allons créer ton cheval ! | Début de la création |
+| cre-02 | Veux-tu un poney ou un grand cheval ? | Choix de la silhouette |
+| cre-03 | Choisis la couleur de ton cheval. | Choix de la robe |
+| cre-04 | Choisis la couleur de sa crinière. | Choix de la crinière |
+| cre-05 | Veux-tu lui ajouter des marques blanches ? | Choix des marques |
+| cre-06 | Comment va-t-il s'appeler ? | Choix du nom |
+| cre-07 | Il est magnifique ! | Fin de la création |
+| cre-08 | Bienvenue dans ton écurie ! | Première arrivée |
+
+### Couleurs des chevaux (robes)
+
+| Code | Phrase |
+|---|---|
+| rob-01 | Alezan, roux comme un renard ! |
+| rob-02 | Bai, tout brun avec la crinière noire ! |
+| rob-03 | Noir, comme la nuit ! |
+| rob-04 | Gris, presque blanc ! |
+| rob-05 | Palomino, doré comme le soleil ! |
+| rob-06 | Pie, avec des grandes taches ! |
+| rob-07 | Appaloosa, avec des petits pois ! |
+
+### Couleurs des crinières
+
+| Code | Phrase |
+|---|---|
+| col-01 | Noir ! |
+| col-02 | Brun ! |
+| col-03 | Blanc ! |
+| col-04 | Doré ! |
+| col-05 | Rose ! |
+| col-06 | Violet ! |
+| col-07 | Bleu ! |
+| col-08 | Arc-en-ciel ! |
+
+### Les envies du cheval
+
+| Code | Phrase |
+|---|---|
+| env-01 | Ton cheval a faim ! |
+| env-02 | Ton cheval a soif ! |
+| env-03 | Ton cheval aimerait se faire brosser. |
+| env-04 | Ton cheval voudrait un câlin ! |
+| env-05 | Ton cheval a envie d'aller se promener ! |
+| env-06 | Ton cheval est tout sale ! On le lave ? |
+| env-07 | Ton cheval est fatigué. |
+| env-08 | Oh oh, il y a un caillou dans son sabot ! |
+
+### Premiers soins
+
+| Code | Phrase |
+|---|---|
+| soi-01 | Miam ! Il adore les carottes ! |
+| soi-02 | Une belle pomme rouge, miam ! |
+| soi-03 | Du bon foin ! |
+| soi-04 | Il boit de l'eau bien fraîche. |
+| soi-05 | Frotte, frotte, frotte ! |
+| soi-06 | Regarde comme il brille ! |
+| soi-07 | Oh ! Il te fait un câlin ! |
+| soi-08 | Il est tout content ! |
+
+### Encouragements (le jeu varie entre eux)
+
+| Code | Phrase |
+|---|---|
+| bra-01 | Bravo ! |
+| bra-02 | Super ! |
+| bra-03 | Wow ! |
+| bra-04 | Youpi ! |
+| bra-05 | Bien joué, Ruby ! |
+| bra-06 | Tu prends tellement bien soin de lui ! |
+| bra-07 | Ton cheval t'aime beaucoup ! |
+
+### La sellerie
+
+| Code | Phrase |
+|---|---|
+| sel-01 | Bienvenue dans la sellerie ! |
+| sel-02 | Choisis un accessoire. |
+| sel-03 | Ça lui va très bien ! |
+| sel-04 | Une corne de licorne ! |
+| sel-05 | Des ailes ! |
+| sel-06 | Une jolie selle ! |
+| sel-07 | Des rubans dans sa crinière ! |
+
+---
+
+## Lot 2 : plus tard (phases 4 à 7)
+
+### La balade
+
+| Code | Phrase |
+|---|---|
+| bal-01 | On part en balade ? |
+| bal-02 | Où veux-tu aller ? |
+| bal-03 | Le pré fleuri ! |
+| bal-04 | La forêt ! |
+| bal-05 | La plage ! |
+| bal-06 | La montagne enneigée ! |
+| bal-07 | Touche le sol pour avancer. |
+| bal-08 | Au pas, tout doucement. |
+| bal-09 | Au trot ! |
+| bal-10 | Au galop ! |
+| bal-11 | Hop ! |
+| bal-12 | Une pomme ! Ramasse-la ! |
+| bal-13 | Oh ! Un fer à cheval doré ! |
+| bal-14 | Regarde, un lapin ! |
+| bal-15 | Des canards ! Coin coin ! |
+| bal-16 | Un papillon ! |
+| bal-17 | Bonjour, petit renard ! |
+| bal-18 | Oh, un bébé chevreuil ! |
+| bal-19 | Quelle belle balade ! |
+| bal-20 | On rentre à l'écurie ? |
+
+### Autres soins
+
+| Code | Phrase |
+|---|---|
+| soi-09 | Plein de bulles ! |
+| soi-10 | On rince avec de l'eau ! |
+| soi-11 | Touche une patte pour la soulever. |
+| soi-12 | Voilà, le caillou est parti ! |
+| soi-13 | Oups ! Un crottin ! On nettoie ? |
+| soi-14 | De la paille toute propre ! |
+| soi-15 | Une belle tresse ! |
+| soi-16 | Bonne nuit, mon beau cheval ! |
+| soi-17 | Chut… il dort. |
+| soi-18 | Bonjour ! C'est le matin ! |
+
+### Récompenses
+
+| Code | Phrase |
+|---|---|
+| rec-01 | Un nouvel autocollant ! |
+| rec-02 | Voici ton album. |
+| rec-03 | Clic ! Quelle belle photo ! |
+| rec-04 | Surprise ! |
+| rec-05 | Un nouveau cheval arrive à l'écurie ! |
+| rec-06 | Un nouveau chemin est ouvert ! |
+| rec-07 | Un ruban pour ton cheval ! |
+
+### Le savais-tu ?
+
+| Code | Phrase |
+|---|---|
+| sav-01 | Le savais-tu ? Les chevaux peuvent dormir debout ! |
+| sav-02 | Le savais-tu ? Un bébé cheval s'appelle un poulain. |
+| sav-03 | Le savais-tu ? Quand un cheval met ses oreilles vers l'avant, c'est qu'il est curieux ! |
+| sav-04 | Le savais-tu ? Le cure-pied sert à nettoyer les sabots. |
+| sav-05 | Le savais-tu ? Le repas préféré des chevaux, c'est le foin ! |
+| sav-06 | Le savais-tu ? Les chevaux voient presque tout autour d'eux, sans tourner la tête ! |
+| sav-07 | Le savais-tu ? Un poney, c'est un petit cheval. |
+| sav-08 | Le savais-tu ? Les chevaux hennissent pour appeler leurs amis. |
+
+---
+
+**Total : 59 phrases au lot 1 et 45 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+environ 15 à 20 minutes par lot, pauses comprises.
+
+**Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval
+avec sa bouche (hennissement, ébrouement, galop). Je les mettrai dans le jeu.

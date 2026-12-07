@@ -1,393 +1,319 @@
-# Rubycheval : plan de développement
+# Rubycheval : plan de développement (version 3D)
 
-Un jeu calme et joyeux où Ruby (6 ans) a sa propre écurie. Elle prend soin de ses
-chevaux (nourrir, brosser, laver, câliner), les personnalise et part en balade avec eux.
+Un jeu en 3D, calme et joyeux, où Ruby (6 ans) a sa propre écurie. Elle prend soin de ses
+chevaux, les personnalise et part en balade avec eux.
 
 Pas de « game over ». Pas de publicité, pas d'achats, pas besoin de savoir lire.
 
 ---
 
-## 1. Principes de design pour une enfant de 6 ans
+## 1. Décisions prises
 
-Ces règles passent avant toute fonctionnalité.
-
-1. **Aucune lecture nécessaire.** Tout passe par des icônes et une voix. Le texte reste
-   affiché en bonus, en grosses lettres, avec une police faite pour les lecteurs débutants
-   ([Andika](https://software.sil.org/andika/)). Ça peut l'aider à apprendre à lire.
-2. **Jamais d'échec.** Pas de chrono, pas de défaite, pas de cheval malade ou qui meurt.
-   Au pire, le cheval a l'air un peu triste et une bulle montre ce qu'il veut.
-3. **Pas de culpabilité.** Si Ruby ne joue pas pendant une semaine, les jauges ne descendent
-   pas sous un plancher (par exemple 30 %). Le cheval l'accueille avec joie : « Tu m'as
-   manqué ! ». On évite l'effet Tamagotchi stressant.
-4. **Gros boutons, gestes simples.** Les cibles tactiles font au moins 80 px. Le
-   glisser-déposer a des zones de dépôt larges et aimantées. Un seul tap suffit partout :
-   pas de double-tap, pas d'appui long (sauf pour le coin des parents).
-5. **Réaction immédiate.** Chaque geste donne un son et une animation en moins de 100 ms.
-   Le décor réagit aussi au toucher : un oiseau s'envole, le chat de l'écurie miaule.
-6. **Navigation constante.** Le bouton « maison » est toujours au même endroit, en haut à gauche.
-7. **Sécurité.** Le jeu marche 100 % hors-ligne une fois installé. Aucune donnée collectée,
-   aucun lien vers l'extérieur.
-8. **Fin de session douce (option parent).** Après X minutes, le cheval bâille et va dormir :
-   « À demain, Ruby ! ».
-9. **Lisible pour tous.** Les jauges combinent forme et couleur, jamais la couleur seule.
+| Sujet | Décision |
+|---|---|
+| Appareil | La tablette **Amazon Fire** de Ruby (Fire OS, une version d'Android) |
+| Style | **3D**, chevaux « jouets » aux formes arrondies, couleurs douces |
+| Dessins et modèles 3D | Faits par Claude, entièrement en code |
+| Voix | Enregistrée par un parent, à partir de la liste [`PHRASES-A-ENREGISTRER.md`](PHRASES-A-ENREGISTRER.md) |
+| Licornes | En apparence seulement : corne, ailes, crinière arc-en-ciel. Aucun pouvoir. |
+| Besoins du cheval | **Rien ne baisse quand Ruby ne joue pas.** Le jeu reste simple et ne la retient pas. |
+| Temps de jeu | Géré par les parents, donc rien dans le jeu |
+| Échéance | Aucune. On avance phase par phase, selon les tokens disponibles. |
 
 ---
 
-## 2. Contenu du jeu
+## 2. Principes de design
 
-### 2.1 Les écrans
+### Pour une enfant de 6 ans
 
-| Écran | Rôle |
+1. **Aucune lecture nécessaire.** Tout passe par des icônes et une voix. Le texte reste
+   affiché en bonus, avec la police [Andika](https://software.sil.org/andika/), faite pour
+   les lecteurs débutants.
+2. **Jamais d'échec.** Pas de chrono, pas de défaite, pas de cheval malade.
+3. **Gros boutons, gestes simples.** Les cibles tactiles font au moins 80 px. Un seul doigt
+   suffit, avec un toucher ou un glissement. Pas de pincement, de double-tap ni d'appui long.
+4. **Réaction immédiate.** Chaque geste donne un son et une animation. Le décor réagit aussi
+   au toucher : un oiseau s'envole, le chat de l'écurie miaule.
+5. **Navigation constante.** Le bouton « maison » est toujours en haut à gauche.
+6. **Sécurité.** Le jeu fonctionne 100 % hors-ligne. Aucune donnée collectée, aucun lien
+   vers l'extérieur.
+
+### Pas de mécanique qui retient l'enfant
+
+Le jeu n'a aucun des mécanismes habituels pour faire revenir les joueurs :
+
+- **pas de baisse dans le temps.** À chaque ouverture, les chevaux sont propres et contents ;
+- **pas de récompense quotidienne,** de série de jours ni de « reviens demain » ;
+- **pas de notification ;**
+- **pas de jauge qui stresse.** Le cheval a juste une petite **envie** (une bulle : carotte,
+  brosse, balade…). Ruby peut la combler ou l'ignorer ;
+- **l'amitié ne fait que monter.** Elle débloque des surprises : accessoires, lieux, nouveaux
+  chevaux.
+
+### Propres à la 3D
+
+- **La caméra se place toute seule.** Ruby ne la manipule jamais vraiment. Dans les soins,
+  un glissement d'un doigt fait tourner la vue autour du cheval, mais seulement dans des
+  limites douces.
+- **Pas de manette virtuelle.** En balade, Ruby **touche un endroit** et le cheval y va.
+- **Vue de trois quarts, au-dessus du cheval.** On voit toujours son cheval en entier, et
+  personne n'a mal au cœur.
+
+---
+
+## 3. Contenu du jeu
+
+### 3.1 Les écrans
+
+| Écran | Ce qu'on y voit et ce qu'on y fait |
 |---|---|
-| **Accueil** | Gros cheval animé et bouton « Appuie pour jouer ». Ce premier toucher sert aussi à activer le son sur iPad. |
-| **L'écurie** (écran central) | Les stalles avec les chevaux. Une bulle apparaît au-dessus d'un cheval qui a besoin de quelque chose. Des portes mènent au pré (balade), à la sellerie et à l'album. |
-| **Soins** | Gros plan d'un cheval, avec la barre d'outils en bas. |
-| **La sellerie** | Personnalisation : robe, crinière, accessoires. |
-| **La balade** | Défilement horizontal dans le lieu choisi. |
-| **L'album** | Autocollants gagnés et photos des chevaux. |
-| **Coin des parents** | Réglages, derrière une porte protégée. |
+| **Accueil** | Le cheval de Ruby en 3D qui la salue, et le bouton « Appuie pour jouer » |
+| **L'écurie** | Une grange 3D avec les stalles. Une bulle d'envie flotte au-dessus des chevaux. On touche un cheval pour s'en occuper. Des portes mènent au pré (balade) et à la sellerie, et un livre ouvre l'album. |
+| **Soins** | Le cheval de près, dans sa stalle, avec la barre d'outils en bas de l'écran |
+| **La sellerie** | Création et personnalisation d'un cheval, qui tourne sur un plateau |
+| **La balade** | Un petit monde ouvert en 3D : le pré, puis la forêt, la plage, la montagne |
+| **L'album** | Les autocollants et les photos |
+| **Coin des parents** | Volume, sauvegarde, gestion des chevaux. On l'ouvre en maintenant un cadenas, puis en répondant à une addition. |
 
-Esquisse de l'écran Soins :
+### 3.2 Les soins (en 3D)
 
-```
-┌────────────────────────────────────────────────────────────┐
-│ [maison]           [faim] [soif] [propre] [coeur] [dodo]   │
-│                                                            │
-│                          (bulle : carotte)                 │
-│                ~~~~ GROS CHEVAL ANIMÉ ~~~~                 │
-│                                                            │
-│────────────────────────────────────────────────────────────│
-│ [carotte] [pomme] [foin] [seau] [brosse] [éponge] [rubans] │
-└────────────────────────────────────────────────────────────┘
-```
+Ruby glisse un outil de la barre du bas vers le cheval. Le jeu repère la partie du cheval
+qu'elle a touchée.
 
-### 2.2 Les soins
+| Action | Geste et effet |
+|---|---|
+| Nourrir | Elle glisse une carotte, une pomme ou du foin vers la bouche. Le cheval baisse la tête et croque. |
+| Abreuver | Elle glisse le seau. Le cheval boit, avec des bulles à la surface. |
+| Brosser | Elle frotte le cheval avec la brosse. Les taches de poussière disparaissent une à une, avec des étincelles. |
+| Laver | Elle passe l'éponge (mousse), puis le jet d'eau pour rincer. Le cheval s'ébroue. |
+| Sabots | Elle touche une patte, le cheval la soulève, et le caillou tombe avec le cure-pied. |
+| Câlins | Elle touche la tête. Le cheval ferme les yeux, des cœurs s'envolent et il hennit. |
+| Stalle | Elle ramasse le crottin avec la pelle et met de la paille fraîche. |
+| Coiffer | Elle tresse la crinière et ajoute des rubans ou des fleurs. |
+| Dodo | Elle met la couverture, la nuit tombe sur l'écurie, puis le matin revient. |
 
-| Action | Geste | Effet |
-|---|---|---|
-| Nourrir | Glisser une carotte, une pomme ou du foin vers la bouche | Faim comblée, bruit de croquement |
-| Abreuver | Glisser le seau d'eau | Soif comblée |
-| Brosser | Frotter le cheval avec l'étrille, puis la brosse douce | La poussière s'efface zone par zone, avec des étincelles |
-| Laver | Éponge pour faire des bulles, puis tuyau pour rincer | Le cheval devient très propre et s'ébroue |
-| Sabots | Toucher une patte pour la soulever, puis gratter avec le cure-pied | Un caillou tombe |
-| Câlins | Toucher la tête ou le cou | Bonheur, hennissement, petits cœurs |
-| Nettoyer la stalle | Mettre le crottin dans la brouette avec la pelle, étendre la paille fraîche | Bonheur (et fous rires garantis) |
-| Coiffer | Tresser la crinière, ajouter rubans et fleurs | Bonheur |
-| Dodo | Mettre la couverture et éteindre la lumière | Énergie, et fin de session en douceur |
+### 3.3 La balade (en 3D)
 
-### 2.3 Les besoins (jauges)
+- **Ruby touche le sol et le cheval y va.** Si elle ne fait rien, il broute tranquillement.
+- **Trois allures** : pas, trot et galop, avec trois grosses icônes.
+- **Les sauts se font tout seuls.** Le cheval saute les troncs et les ruisseaux sur son
+  chemin : « Hop ! ».
+- **On ramasse et on salue.** Ruby touche les objets pour les ramasser : pommes, fleurs, fers
+  à cheval dorés. Elle touche les animaux pour leur dire bonjour : lapins, canards, papillons,
+  faon, renard.
+- **Les lieux sont reliés par des portails.** Le pré fleuri est ouvert dès le départ. La
+  forêt, la plage et la montagne enneigée se débloquent avec l'amitié.
+- **Au retour, le cheval est un peu sale et a soif.** Ça ramène naturellement aux soins. Les
+  pommes servent à le nourrir et les fleurs à le décorer.
 
-Il y a cinq besoins : **faim**, **soif**, **propreté**, **bonheur** et **énergie**.
-
-- Ils s'affichent comme des icônes qui se remplissent, sans chiffres.
-- Ils baissent lentement en temps réel, par exemple de plein à moitié en une journée.
-  Le calcul se fait à l'ouverture du jeu, à partir de l'heure de la dernière visite.
-- Ils ne descendent jamais sous le plancher. Le parent peut ralentir la baisse ou l'arrêter.
-- **L'amitié** est un compteur caché qui monte avec chaque soin. Elle débloque de nouvelles
-  réactions (le cheval vient vers Ruby, lui fait un câlin, la salue) et des récompenses.
-
-### 2.4 La balade
-
-- **Le lieu se choisit sur une carte illustrée.** On commence au pré fleuri. La forêt, la
-  plage et la montagne enneigée se débloquent avec l'amitié ou la saison.
-- **Le défilement est automatique et lent.** Ruby touche l'écran pour sauter (troncs,
-  ruisseaux, flaques). Elle touche les objets pour les ramasser : pommes, fleurs, fers à
-  cheval dorés, papillons.
-- **Elle croise des animaux** : lapins, canards, faon, renard, autres chevaux. Elle les
-  touche pour dire bonjour.
-- **Trois allures** : pas, trot, galop, avec trois grosses icônes.
-- **On ne peut pas rater.** Si Ruby ne saute pas, le cheval enjambe l'obstacle tranquillement.
-- **Au retour, le cheval est un peu fatigué et sale.** Ça ramène naturellement aux soins.
-  Les objets ramassés servent ensuite : les pommes pour nourrir, les fleurs pour décorer.
-
-### 2.5 Personnalisation et plusieurs chevaux
+### 3.4 Personnalisation et plusieurs chevaux
 
 - **Création d'un cheval** :
   - silhouette : poney ou cheval ;
   - robe : alezan, bai, noir, gris/blanc, palomino, pie ou appaloosa ;
-  - couleur de la crinière et de la queue ;
+  - couleur de la crinière et de la queue, arc-en-ciel compris ;
   - marques : liste, étoile, balzanes.
-- **Nom** : Ruby choisit dans une liste de noms illustrés, ou un parent tape le nom. En bonus,
-  on peut enregistrer Ruby qui dit le nom, et le jeu le réutilise.
-- **Accessoires** : licol, tapis de selle, selle, couverture, bonnet, rubans, fleurs,
-  lunettes de soleil (pour rire).
-- **Plusieurs chevaux** : Ruby commence avec un cheval. L'écurie compte 4 à 6 stalles. Un
-  nouveau cheval arrive quand l'amitié atteint un palier, ou quand le parent en ajoute un.
-- **Plus tard** : un poulain naît et grandit au fil des jours.
+- **Nom** : Ruby choisit dans une liste illustrée, ou un parent tape le nom.
+- **Accessoires** : licol, tapis, selle, couverture, bonnet, rubans, fleurs, lunettes de
+  soleil, **corne de licorne**, **ailes** (pour l'apparence seulement).
+- **Plusieurs chevaux** : Ruby commence avec un cheval. Un nouveau arrive à chaque palier
+  d'amitié, jusqu'à 4 à 6 chevaux.
+- **Plus tard** : un poulain.
 
-### 2.6 Récompenses
+### 3.5 Récompenses et petits plus
 
-- **L'album d'autocollants.** Chaque « première fois » rapporte un autocollant : premier
-  brossage, première balade à la plage, etc. On en vise une trentaine.
-- **Le mode photo.** Ruby photographie son cheval dans un décor, et la photo va dans l'album.
-- **Le spectacle.** Un petit concours où chaque cheval gagne un ruban, sans classement.
-- **Pas de monnaie compliquée au départ.**
-
-### 2.7 Petits plus éducatifs (discrets)
-
-- **Le vrai vocabulaire de l'équitation** : étrille, cure-pied, licol, robe alezane.
-- **Des « Le savais-tu ? » lus à voix haute** : « Les chevaux peuvent dormir debout ! »,
-  « Un bébé cheval s'appelle un poulain. »
-- **Les notions de base** : compter les carottes de 1 à 10, nommer les couleurs, le jour et
-  la nuit, les saisons.
+- **Album d'autocollants.** Chaque « première fois » en rapporte un (environ 30 en tout).
+- **Mode photo.** Ruby prend une photo de son cheval dans le décor de son choix.
+- **Spectacle.** Chaque cheval gagne un ruban, sans classement.
+- **Petits plus éducatifs.** Le vrai vocabulaire (étrille, cure-pied, alezan), des
+  « Le savais-tu ? » lus à voix haute, et le nom des couleurs.
 
 ---
 
-## 3. Choix techniques
+## 4. Choix techniques
 
-### Recommandation : un jeu web installable (PWA)
+### 4.1 Les outils
 
-- Le même code marche sur iPad, tablette Android, Chromebook et ordinateur.
-- Le jeu s'installe sur l'écran d'accueil et fonctionne hors-ligne, comme une vraie app,
-  sans passer par l'App Store.
-- L'hébergement est gratuit sur GitHub Pages.
+| Élément | Choix | Pourquoi |
+|---|---|---|
+| Moteur 3D | **Three.js** | Léger, très répandu, tourne bien en WebGL sur les tablettes modestes |
+| Langage et outillage | TypeScript, Vite, Vitest | Développement rapide et logique testée |
+| Interface | HTML et CSS par-dessus la scène 3D | Gros boutons nets, faciles à faire |
+| Installation sur la Fire | **Une application Android (APK)** créée avec Capacitor | Une vraie icône, hors-ligne, sans navigateur, ajoutable au profil Amazon Kids |
+| Fabrication de l'APK | GitHub Actions, avec l'APK publié dans une « Release » | Rien à installer chez toi |
+| Tests rapides | La version web, ouverte dans le navigateur Silk de la Fire | Essayer sans réinstaller |
+| Sauvegarde | `localStorage` dans l'app, avec un numéro de version et des migrations | Simple et suffisant |
 
-| Élément | Choix |
+*Alternative écartée : Godot.* Il est plus lourd à monter ici, et plus difficile pour Claude
+de vérifier visuellement ce qu'il produit. Avec Three.js, Claude peut prendre des captures
+d'écran du jeu directement dans son environnement.
+
+### 4.2 Les modèles 3D, faits en code
+
+Il n'y a aucun fichier 3D à dessiner. Les chevaux et les décors sont **construits par le
+code**, à partir de formes simples et arrondies, dans un style jouet ou figurine.
+
+**Le cheval** est une hiérarchie de pièces :
+
+- corps : une capsule ;
+- cou et tête : des capsules arrondies, avec un museau ;
+- yeux : grands et brillants ;
+- oreilles : des cônes ;
+- pattes : en deux segments avec genou, plus les sabots ;
+- crinière et queue : une chaîne de mèches.
+
+Ce qui découle de cette construction :
+
+- **Les variantes ne coûtent presque rien.** Le poney est le même cheval avec d'autres
+  proportions. La robe, les marques et les accessoires sont de simples paramètres.
+- **Les animations sont calculées.** Les allures (pas, trot, galop), la respiration, les
+  oreilles, la queue, le clignement des yeux, le moment où il mange, le câlin : tout est
+  calculé à partir de ces pièces, sans fichier d'animation.
+- **Les robes à motifs** (pie, appaloosa) viennent de petites textures générées par le code.
+
+**Le rendu** :
+
+- matériaux à l'ombrage doux, style « toon » ;
+- une ombre ronde sous chaque animal plutôt que de vraies ombres ;
+- un brouillard léger au loin.
+
+**Les décors** :
+
+- arbres, rochers, clôtures, fleurs et grange en formes simples (low-poly) ;
+- l'herbe et les fleurs dupliquées de façon efficace (instanciation).
+
+**Packs gratuits (CC0)** : Kenney ou Quaternius peuvent compléter les décors si besoin.
+
+### 4.3 Le budget de performance pour la Fire
+
+Les tablettes Fire sont modestes, donc le jeu vise la plus petite :
+
+| Indicateur | Objectif |
 |---|---|
-| Langage | TypeScript |
-| Moteur 2D | [Phaser](https://phaser.io) : scènes, sprites, glisser-déposer, animations, sons |
-| Outillage | Vite (développement et build), Vitest (tests), ESLint et Prettier |
-| Hors-ligne | `vite-plugin-pwa` (service worker et manifest) |
-| Sauvegarde | `localStorage`, avec un numéro de version pour les migrations. Les photos vont dans IndexedDB (trop lourdes pour `localStorage`). Export et import en JSON dans le coin des parents. |
-| Déploiement | GitHub Actions vers GitHub Pages |
-| Voix | Phrases enregistrées (idéalement par un parent), avec la synthèse vocale fr-CA du navigateur comme solution de secours |
+| Images par seconde | ≥ 30 en jeu |
+| Résolution de rendu | pixelRatio ≤ 1,5, réduit automatiquement si ça rame |
+| Triangles visibles | Moins de 60 000 |
+| Appels de dessin | Moins de 100 |
+| Textures | 512 px maximum |
+| Ombres dynamiques | Aucune |
+| Taille de l'APK | Moins de 40 Mo |
 
-*Alternative écartée : Godot 4.* C'est un excellent moteur, mais l'export vers iPad exige un
-Mac et un compte développeur Apple. Le web est plus simple pour ce projet.
+### 4.4 Son et voix
 
-### 3.1 Architecture
+- **La voix** : les fichiers enregistrés par un parent (n'importe quel format). Claude les
+  convertit, les nettoie et égalise leur volume. **Le jeu marche aussi sans voix**, grâce aux
+  icônes, ce qui permet d'avancer avant les enregistrements.
+- **Les bruitages** (hennissements, sabots, croquements, bulles) : banques gratuites CC0, ou
+  sons générés par le code.
+- **La musique** : douce, libre de droits.
+
+### 4.5 L'architecture
 
 ```
 src/
-  main.ts              configuration Phaser, liste des scènes
-  scenes/
-    Boot.ts            écran « Appuie pour jouer » (active l'audio)
-    Preload.ts         chargement des images et des sons
-    Ecurie.ts          écran central
-    Soins.ts
-    Balade.ts
-    Sellerie.ts        personnalisation
-    Album.ts
-    CoinParents.ts
-  model/               logique pure, sans Phaser, couverte par des tests
-    cheval.ts          type Cheval, création d'un cheval
-    besoins.ts         baisse dans le temps, plancher, effets des soins
-    sauvegarde.ts      chargement, sauvegarde, migrations
-    recompenses.ts     autocollants, paliers d'amitié
-  rendu/
-    ChevalSprite.ts    assemble le cheval en couches
-  ui/
-    GrosBouton.ts  ObjetGlissable.ts  JaugeIcone.ts  Bulle.ts  Voix.ts
-  data/
-    objets.ts  robes.ts  lieux.ts  autocollants.ts  phrases.ts
-public/assets/         images, sons, voix
-tests/
+  main.ts                démarrage, boucle de rendu, changement de scène
+  scenes/                Accueil, Ecurie, Soins, Balade, Sellerie, Album, CoinParents
+  cheval/
+    construire.ts        assemble le cheval 3D selon ses paramètres
+    animer.ts            allures, respiration, queue, oreilles, gestes
+    accessoires.ts
+  monde/                 terrain, arbres, grange, animaux, objets à ramasser
+  ui/                    boutons, barre d'outils, bulles (HTML et CSS)
+  audio/                 voix, bruitages, musique
+  model/                 logique pure, sans Three.js, testée
+    cheval.ts  envies.ts  amitie.ts  recompenses.ts  sauvegarde.ts
+  data/                  robes, objets, lieux, autocollants, phrases
+public/voix/             fichiers audio des phrases
+android/                 projet Capacitor (généré)
 ```
 
-Règle : `model/` ne dépend jamais de Phaser. On peut donc tester toute la logique du jeu
-sans écran.
-
-### 3.2 Modèle de données (esquisse)
-
 ```ts
-type Besoin = 'faim' | 'soif' | 'proprete' | 'bonheur' | 'energie';
-type Robe = 'alezan' | 'bai' | 'noir' | 'gris' | 'palomino' | 'pie' | 'appaloosa';
-
 interface Cheval {
   id: string;
   nom: string;
   silhouette: 'poney' | 'cheval';
-  robe: Robe;
-  couleurCriniere: string;
-  marques: string[];                       // 'liste', 'etoile', 'balzanes'...
-  accessoires: Partial<Record<'tete' | 'dos' | 'criniere' | 'couverture', string>>;
-  besoins: Record<Besoin, number>;         // 0 à 100
-  amitie: number;
-  derniereMiseAJour: number;               // horodatage
+  robe: 'alezan' | 'bai' | 'noir' | 'gris' | 'palomino' | 'pie' | 'appaloosa';
+  criniere: string;                 // couleur, ou 'arc-en-ciel'
+  marques: string[];                // 'liste', 'etoile', 'balzanes'...
+  accessoires: Partial<Record<'tete' | 'dos' | 'criniere' | 'corne' | 'ailes', string>>;
+  amitie: number;                   // ne fait que monter
 }
 
 interface Partie {
   version: number;
   chevaux: Cheval[];
-  inventaire: Record<string, number>;      // pommes, fleurs ramassées...
+  inventaire: Record<string, number>;  // pommes, fleurs ramassées...
   autocollants: string[];
-  reglages: {
-    volume: number;
-    baisseBesoins: 'arretee' | 'lente' | 'normale';
-    limiteMinutes?: number;
-  };
+  lieuxDebloques: string[];
+  reglages: { volume: number };
 }
+// L'état du moment (envie, saleté…) n'est pas sauvegardé :
+// chaque partie commence avec des chevaux propres et contents.
 ```
 
-### 3.3 Le cheval en couches (la clé pour les dessins)
+### 4.6 Pièges connus sur la Fire
 
-On ne dessine pas chaque combinaison de robe et d'accessoires. Le cheval est un empilement
-de couches :
-
-- le corps, teinté selon la robe ;
-- les motifs (pie, appaloosa) ;
-- les marques ;
-- la crinière et la queue, teintées elles aussi ;
-- les yeux ;
-- les accessoires.
-
-La tête, la queue, les oreilles, les paupières et les pattes sont des pièces séparées,
-animées par des tweens Phaser : hocher la tête, balancer la queue, cligner des yeux, marcher.
-Le cheval paraît vivant sans exiger des centaines de dessins.
-
-**Une seule vue de profil suffit** pour l'écurie, les soins et la balade. C'est une grosse
-simplification.
-
-### 3.4 Dessins et sons
-
-- **Style** : couleurs plates et douces, formes arrondies, grands yeux expressifs, comme dans
-  un livre pour enfants. On dessine en vectoriel (SVG), puis on exporte en PNG ou en atlas
-  pour rester net sur tablette.
-- **Sources possibles** :
-  - dessiner soi-même (Inkscape, Figma) ;
-  - packs gratuits sous licence CC0 (Kenney.nl pour l'interface et les décors, OpenGameArt) ;
-  - acheter un pack de sprites de chevaux ;
-  - générer des décors par IA, en surveillant la cohérence du style.
-- **Idée familiale** : Ruby dessine certains éléments (l'affiche de l'écurie, des
-  autocollants, son cheval rêvé). On les numérise et on les met dans le jeu.
-- **Sons** : hennissements, ébrouements, sabots, croquements, bulles, tirés de banques CC0
-  (freesound.org avec le filtre CC0). Musique douce libre de droits.
-- **Voix** : environ 50 à 80 phrases courtes, listées dans `data/phrases.ts`. Par exemple :
-  « Ton cheval a faim ! », « Bravo ! », « On part en balade ? », « Choisis une couleur. »
-
-### 3.5 Pièges techniques connus
-
-- **Son bloqué sur iPad.** Safari ne joue aucun son avant un premier toucher. L'écran
-  d'accueil règle ça.
-- **Sauvegarde effacée.** Safari peut effacer les données d'un site non visité depuis 7
-  jours, sauf s'il est installé sur l'écran d'accueil. Il faut donc installer le jeu comme
-  une app et prévoir l'export de la sauvegarde.
-- **Orientation.** Le jeu se joue en paysage, avec un message illustré « Tourne la
-  tablette ». Le mode d'échelle FIT de Phaser s'adapte aux différentes tailles d'écran.
-- **Gestes du navigateur.** Il faut bloquer le zoom au pincement, le rebond du défilement et
-  le menu de l'appui long (`touch-action: none`, `user-select: none`, balise `viewport`).
-- **Performance.** On regroupe les images en atlas et on limite leur taille, pour que le jeu
-  tourne bien sur une vieille tablette.
+- **Profil Amazon Kids.** Le navigateur y est très limité. L'APK se partage avec le profil
+  de Ruby depuis les réglages parents d'Amazon Kids (« Ajouter du contenu »).
+- **Installer un APK.** Il faut autoriser les « applications de sources inconnues » pour le
+  navigateur ou le gestionnaire de fichiers. C'est une manipulation à faire une seule fois.
+- **Mises à jour sans perdre la sauvegarde.** L'APK doit toujours être signé avec **la même
+  clé**. Claude la crée une fois, et elle est réutilisée à chaque fabrication.
+- **Bouton « retour » d'Android.** Il ramène à l'écurie et ne ferme jamais le jeu par
+  accident.
+- **Orientation.** Le jeu est verrouillé en paysage.
+- **Son.** Il démarre au premier toucher, sur l'écran d'accueil.
+- **Performance.** La qualité s'ajuste automatiquement : si les images par seconde chutent,
+  la résolution et le nombre de fleurs diminuent.
 
 ---
 
-## 4. Plan par étapes
+## 5. Plan par étapes
 
-Chaque phase se termine par une version jouable. On la fait tester à Ruby avant de passer
-à la suivante.
+Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
+(petite), **M** (moyenne), **G** (grande).
 
-### Phase 0 : fondations
+| Phase | Contenu | Taille |
+|---|---|---|
+| **0. Fondations** | Projet Vite, TypeScript et Three.js. Scène 3D avec du sol et du ciel. Interface HTML. Fabrication automatique de l'APK. Mesure des images par seconde sur la Fire. | P |
+| **1. Le cheval 3D** | Cheval construit en code, avec ses robes et la crinière. Animations au repos (respiration, queue, oreilles, yeux). Il hennit quand on le touche. **On valide son look avec toi** avant d'aller plus loin. | G |
+| **2. Premiers soins (MVP)** | La stalle. Nourrir, abreuver, brosser, câliner. Les envies, l'amitié, la sauvegarde. Les voix du lot 1 si elles sont prêtes. | M |
+| **3. Création et sellerie** | Création d'un cheval : silhouette, robe, crinière, marques, nom. Les accessoires, dont la corne et les ailes. | M |
+| **4. La balade** | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
+| **5. L'écurie complète** | La grange avec les stalles. Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
+| **6. Plusieurs chevaux et album** | L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
+| **7. Extras** (au choix) | Forêt, plage, neige. Poulain. Spectacle. Mini-jeux (compter, couleurs). Thèmes de saison. | à la carte |
 
-- [ ] Créer le projet Vite, TypeScript et Phaser, avec le linter et les tests.
-- [ ] Déployer automatiquement sur GitHub Pages, en PWA installable.
-- [ ] Forcer le paysage, mettre à l'échelle, bloquer les gestes du navigateur.
-- [ ] Faire l'écran « Appuie pour jouer » avec un premier son.
-- [ ] Installer et vérifier le jeu sur la vraie tablette de Ruby.
+**Version « cadeau » minimale : phases 0 à 3.** Ruby a son propre cheval en 3D, elle peut le
+créer, le décorer et en prendre soin.
 
-**C'est fini quand** un cheval provisoire hennit quand on le touche, sur la tablette.
+### Pour économiser les tokens
 
-### Phase 1 : MVP « Mon premier cheval »
-
-- [ ] Écrire `model/besoins.ts` et ses tests : baisse, plancher, effets des soins.
-- [ ] Sauvegarder et charger automatiquement, avec des tests.
-- [ ] Faire l'écran Soins pour un cheval (dessins provisoires) : nourrir (carotte, pomme,
-      foin), donner de l'eau, brosser, câliner.
-- [ ] Afficher les jauges en icônes et la bulle de besoin.
-- [ ] Ajouter les sons et les voix de base.
-- [ ] Animer le cheval : respiration, clignement des yeux, queue.
-
-**C'est fini quand** Ruby s'occupe de son cheval seule, sans aide pour lire, et le retrouve
-le lendemain.
-
-**Test avec Ruby n° 1.** On l'observe sans l'aider et on note trois choses : ce qu'elle
-essaie de toucher, ce qui la bloque, ce qu'elle réclame.
-
-### Phase 2 : mon cheval à moi (personnalisation)
-
-- [ ] Construire le cheval en couches : robes, crinière, marques.
-- [ ] Faire l'écran de création (au premier lancement) et la sellerie.
-- [ ] Gérer le nom : liste illustrée, ou saisie par un parent.
-- [ ] Ajouter 6 à 8 accessoires.
-- [ ] Finaliser les dessins du cheval (version 1).
-
-### Phase 3 : la balade
-
-- [ ] Faire la scène du pré fleuri, qui défile avec un effet de profondeur (parallaxe).
-- [ ] Ajouter les sauts, le ramassage d'objets et les animaux à saluer.
-- [ ] Ajouter les trois allures : pas, trot, galop.
-- [ ] Au retour, rendre le cheval fatigué et sale pour ramener aux soins.
-- [ ] Ranger les objets ramassés dans l'inventaire.
-
-### Phase 4 : l'écurie complète
-
-- [ ] Faire l'écran central de l'écurie, avec les stalles.
-- [ ] Ajouter les autres soins : laver, sabots, nettoyer la stalle, coiffer, dodo.
-- [ ] Faire suivre au jeu le jour et la nuit, selon l'heure réelle.
-- [ ] Faire le coin des parents. Pour l'ouvrir, on maintient un cadenas 3 secondes, puis on
-      répond à une addition (par exemple 14 + 8).
-- [ ] Ajouter la fin de session douce.
-
-### Phase 5 : plusieurs chevaux et récompenses
-
-- [ ] Permettre d'adopter d'autres chevaux (4 à 6), chacun avec ses propres besoins.
-- [ ] Ajouter les paliers d'amitié, avec leurs réactions et leurs déblocages.
-- [ ] Faire l'album d'autocollants.
-- [ ] Ajouter le mode photo.
-
-### Phase 6 : extras (selon ce que Ruby aime le plus)
-
-- [ ] Nouveaux lieux de balade : forêt, plage, neige.
-- [ ] Thèmes de saison : neige et bonnet à Noël, citrouilles à l'Halloween, fleurs au
-      printemps.
-- [ ] Un poulain qui naît et grandit.
-- [ ] Un spectacle de saut où chaque cheval gagne un ruban.
-- [ ] Des mini-jeux : compter les carottes, trouver la bonne couleur.
-- [ ] Un cheval magique caché.
-- [ ] La voix de Ruby enregistrée pour le nom de son cheval.
-
-> **Pour Noël :** une version qui couvre les phases 0 à 2, avec un bonnet de Noël en
-> accessoire, ferait déjà un très beau cadeau. La balade (phase 3) pourrait arriver ensuite,
-> comme une « mise à jour surprise ».
+- **Une phase par session.** Le contexte reste court, et chaque phase se termine par un
+  commit propre.
+- **Tout est fait en code**, sans aller-retour pour chercher des fichiers 3D.
+- **Peu de captures d'écran.** Claude en prend surtout en fin de phase, pour vérifier.
+- **Tes retours, groupés.** Tu essaies chaque phase avec Ruby et tu envoies tous ses
+  commentaires d'un coup (voir `IDEES-RUBY.md`).
 
 ---
 
-## 5. Impliquer Ruby
+## 6. Impliquer Ruby
 
-- Avant de commencer, lui demander de **dessiner son cheval rêvé**. Il sert de référence
-  pour le style.
-- Elle choisit les noms, les couleurs et les lieux de balade.
-- Enregistrer ensemble les bruitages. Imiter un cheval avec la bouche, c'est du fou rire
-  assuré.
-- Faire des séances de test courtes (10 à 15 minutes). On l'observe sans la guider et on
-  note ce qu'elle dit.
-- Tenir une **boîte à idées de Ruby** (`IDEES-RUBY.md`) où l'on note toutes ses demandes.
+- Avant la phase 1, elle **dessine son cheval rêvé**. Une photo du dessin guide le look 3D.
+- Elle choisit les couleurs, les noms et les lieux de balade.
+- Après chaque phase, une courte séance d'essai. On l'observe sans aider, et on note ce
+  qu'elle essaie de toucher, ce qui la bloque et ce qu'elle réclame.
+- Ses idées vont dans `IDEES-RUBY.md`.
 
 ---
 
-## 6. Risques
+## 7. Questions restantes
 
-| Risque | Parade |
-|---|---|
-| Les dessins prennent beaucoup de temps | Cheval en couches avec une seule vue de profil, dessins provisoires jusqu'à la phase 2, packs CC0 pour les décors |
-| Le projet grossit trop | Une phase à la fois, chacune jouable. La phase 6 est un menu, pas une obligation. |
-| Ruby trouve une partie trop difficile | Tests réguliers avec elle, des zones aimantées encore plus grandes, aucun échec possible |
-| La sauvegarde se perd | Installer le jeu en app sur l'écran d'accueil, export JSON, tests sur les migrations |
-| Le jeu devient une source de stress (« mon cheval a faim ! ») | Plancher sur les jauges, baisse réglable ou arrêtée, accueil toujours positif |
-
----
-
-## 7. Questions ouvertes
-
-1. **Sur quel appareil Ruby jouera-t-elle ?** iPad, tablette Android ou ordinateur ?
-2. **Qui fait les dessins ?** Vous, Ruby, un pack acheté, l'IA, ou un mélange ?
-3. **Quelle voix ?** Celle d'un parent enregistrée, ou la synthèse vocale ?
-4. **Licornes ou chevaux magiques ?** Oui ou non ?
-5. **Les besoins baissent-ils quand elle ne joue pas ?** Façon Tamagotchi doux, ou seulement
-   pendant le jeu ?
-6. **Faut-il une limite de temps de jeu ?**
-7. **Y a-t-il une date cible ?** Noël, peut-être ?
-
-## 8. Prochaine étape
-
-Commencer la phase 0 : créer le squelette du projet, le mettre en ligne sur GitHub Pages et
-l'essayer sur la tablette de Ruby.
+1. **Quel modèle de Fire ?** On le trouve dans Paramètres, Options de l'appareil, À propos
+   de la tablette Fire. Par exemple : Fire 7, Fire HD 8 ou Fire HD 10, et l'année.
+2. **Ruby utilise-t-elle un profil Amazon Kids ?** Ça change la façon d'installer le jeu.
+3. **Dépôt GitHub public ou privé ?** Le dépôt est **public** pour l'instant. Avec ta voix
+   et le prénom de Ruby dedans, je recommande de le passer en **privé**. Les tests passeraient
+   alors uniquement par l'APK, puisque GitHub Pages sur un dépôt privé demande un forfait
+   payant.

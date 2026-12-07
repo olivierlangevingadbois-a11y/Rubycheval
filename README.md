@@ -1,6 +1,7 @@
 # Rubycheval 🐴
 
-Un jeu de chevaux pour Ruby (6 ans) : prendre soin de ses chevaux, les personnaliser
-et partir en balade.
+Un jeu de chevaux en 3D pour Ruby (6 ans), sur tablette Amazon Fire : prendre soin de ses
+chevaux, les personnaliser et partir en balade.
 
-Le plan de développement est dans [PLAN.md](PLAN.md).
+- Plan de développement : [PLAN.md](PLAN.md)
+- Phrases à enregistrer pour la voix du jeu : [PHRASES-A-ENREGISTRER.md](PHRASES-A-ENREGISTRER.md)
