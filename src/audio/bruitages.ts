@@ -166,7 +166,7 @@ export function croquer(mou = false) {
   if (!ctx) return;
   const t = ctx.currentTime + 0.01;
   for (let i = 0; i < (mou ? 3 : 6); i++)
-    froissement(t + i * 0.022 + Math.random() * 0.012, mou ? 0.12 : 0.045, (mou ? 1500 : 2300) + Math.random() * 1500, mou ? 0.22 : 0.75, mou ? 0.7 : 1.6);
+    froissement(t + i * 0.022 + Math.random() * 0.012, mou ? 0.12 : 0.045, (mou ? 1500 : 2300) + Math.random() * 1500, mou ? 0.55 : 0.75, mou ? 0.7 : 1.6);
   if (!mou) goutte(t, 260, 110, 0.07, 0.25);
 }
 
@@ -181,7 +181,7 @@ export function gorgee() {
 
 /** Un coup de brosse. */
 export function frotter() {
-  if (ctx) froissement(ctx.currentTime + 0.005, 0.17, 2600 + Math.random() * 900, 0.2, 0.6);
+  if (ctx) froissement(ctx.currentTime + 0.005, 0.17, 2600 + Math.random() * 900, 0.5, 0.6);
 }
 
 /** Petites notes qui montent : « c'est réussi ! ». */
