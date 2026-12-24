@@ -3,105 +3,52 @@
 import * as THREE from 'three';
 import { criniere, robe, type Apparence, type Robe, type Silhouette } from '../data/robes';
 import { anatomie, type Anatomie } from './anatomie';
-import { ajouter, distance, fondre, mailler, poser, type Champ, type Maillage, type Piece, type V3 } from './forme';
+import { ajouter, distance, poser, type V3 } from './forme';
+import { FINESSE, lire } from './mouler';
+import urlCheval from './moules/cheval.bin?url';
+import urlPoney from './moules/poney.bin?url';
 
 interface Moule {
   a: Anatomie;
   corps: THREE.BufferGeometry;
   crins: THREE.BufferGeometry;
-  /** Position de chaque sommet des crins le long de la mèche (pour les dégradés). */
-  tCrins: Float32Array;
-  nuanceCrins: Float32Array;
 }
 
-const moules = new Map<Silhouette, Moule>();
+const FICHIERS: Record<Silhouette, string> = { cheval: urlCheval, poney: urlPoney };
+const moules = {} as Record<Silhouette, Moule>;
 
-/** Les formes ne sont calculées qu'une fois par silhouette, puis partagées. */
-export function moule(s: Silhouette): Moule {
-  let m = moules.get(s);
-  if (m) return m;
-  const a = anatomie(s);
-  const crins = fondre(a.crins);
-  const tout: Champ = (x, y, z) => Math.min(a.champ(x, y, z), crins(x, y, z));
-  const H = a.crane[1] + 0.42;
-  const corpsM = mailler(a.champ, [-0.42, -0.06, -0.78], [0.42, H, 1.35], 0.023);
-  const crinsM = mailler(crins, [-0.4, 0.1, -1.1], [0.4, H, 1.2], 0.018);
-  const noms = a.os.map((o) => o.nom);
-
-  // Les crins du cou suivent exactement la peau : mêmes poids que le corps.
-  const peau = a.corps.filter((p) => !p.creuse);
-  const queue = a.crins.filter((p) => p.os.startsWith('queue'));
-  const tCrins = new Float32Array(crinsM.positions.length / 3);
-  const nuance = new Float32Array(tCrins.length);
-  for (let i = 0; i < tCrins.length; i++) {
-    const p = lire(crinsM.positions, i);
-    let dMin = 1e3;
-    a.crins.forEach((q, n) => {
-      const d = distance(q, ...p);
-      if (d < dMin) {
-        dMin = d;
-        tCrins[i] = q.t;
-        nuance[i] = 0.93 + 0.14 * ((n * 0.618) % 1);
-      }
-    });
-  }
-  m = {
-    a,
-    corps: geometrie(corpsM, tout, (p) => poids(peau, noms, p)),
-    crins: geometrie(crinsM, tout, (p) => poids(p[2] < -0.5 ? queue : peau, noms, p)),
-    tCrins,
-    nuanceCrins: nuance,
-  };
-  moules.set(s, m);
-  return m;
+/** L'aperçu en une seule page contient les fichiers en base64, sans rien à télécharger. */
+async function lireFichier(url: string): Promise<ArrayBuffer> {
+  if (!url.startsWith('data:')) return (await fetch(url)).arrayBuffer();
+  return Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (x) => x.charCodeAt(0)).buffer;
 }
 
-const lire = (t: ArrayLike<number>, i: number): V3 => [t[i * 3], t[i * 3 + 1], t[i * 3 + 2]];
-
-/** De quels os dépend un point, et dans quelle proportion (4 os au plus). */
-export function poids(pieces: Piece[], noms: string[], p: V3): [number, number][] {
-  const d = pieces.map((q) => distance(q, ...p));
-  const min = Math.min(...d);
-  const somme = new Map<number, number>();
-  pieces.forEach((q, i) => {
-    const w = Math.exp(-(d[i] - min) / 0.03) - 0.05; // les pièces éloignées ne comptent pas
-    if (w <= 0) return;
-    const o = noms.indexOf(q.os);
-    somme.set(o, Math.max(somme.get(o) ?? 0, w));
-  });
-  const tri = [...somme].sort((x, y) => y[1] - x[1]).slice(0, 4);
-  const total = tri.reduce((s, x) => s + x[1], 0);
-  return tri.map(([o, w]) => [o, w / total]);
-}
-
-function geometrie(m: Maillage, tout: Champ, attache: (p: V3) => [number, number][]): THREE.BufferGeometry {
-  const n = m.positions.length / 3;
-  const os = new Uint16Array(n * 4);
-  const w = new Float32Array(n * 4);
-  const ombre = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const p = lire(m.positions, i);
-    const nor = lire(m.normales, i);
-    attache(p).forEach(([o, poids], k) => {
-      os[i * 4 + k] = o;
-      w[i * 4 + k] = poids;
-    });
-    // Ombre douce dans les creux, calculée une fois pour toutes
-    let occ = 0;
-    for (let k = 1; k <= 4; k++) {
-      const h = 0.035 * k;
-      occ += Math.max(0, h - tout(...ajouter(p, nor, h))) / 2 ** k / h;
-    }
-    ombre[i] = 1 - 0.55 * Math.min(1, occ);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(m.normales, 3));
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(os, 4));
-  g.setAttribute('skinWeight', new THREE.BufferAttribute(w, 4));
-  g.setIndex(new THREE.BufferAttribute(m.indices, 1));
-  g.userData.ombre = ombre;
-  return g;
+/** Charge les formes préparées à la fabrication (voir mouler.ts pour le format). */
+export async function chargerMoules() {
+  await Promise.all(
+    (Object.keys(FICHIERS) as Silhouette[]).map(async (s) => {
+      const f = await lireFichier(FICHIERS[s]);
+      let o = 0;
+      const prendre = <T>(Type: { new (b: ArrayBuffer, o: number, n: number): T; BYTES_PER_ELEMENT: number }, n: number) => {
+        const t = new Type(f, o, n);
+        o += Math.ceil((n * Type.BYTES_PER_ELEMENT) / 4) * 4;
+        return t;
+      };
+      const partie = () => {
+        const [n, m] = prendre(Uint32Array, 2);
+        const g = new THREE.BufferGeometry();
+        const position = Float32Array.from(prendre(Int16Array, n * 3), (x) => x / FINESSE);
+        g.setAttribute('position', new THREE.BufferAttribute(position, 3));
+        g.setIndex(new THREE.BufferAttribute(prendre(Uint16Array, m), 1));
+        g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(prendre(Int8Array, n * 3), (x) => x / 127), 3));
+        g.setAttribute('skinIndex', new THREE.BufferAttribute(prendre(Uint8Array, n * 4), 4));
+        g.setAttribute('skinWeight', new THREE.BufferAttribute(prendre(Uint8Array, n * 4), 4, true));
+        g.userData = { ombre: prendre(Uint8Array, n), t: prendre(Uint8Array, n), nuance: prendre(Uint8Array, n) };
+        return g;
+      };
+      moules[s] = { a: anatomie(s), corps: partie(), crins: partie() };
+    }),
+  );
 }
 
 /** Matériau doux, avec un léger lisere clair sur les bords (effet velours). */
@@ -135,7 +82,7 @@ function peindreCorps(a: Anatomie, r: Robe, g: THREE.BufferGeometry): Float32Arr
   const joue = C('#ff8d86');
   const rougeur = 0.12 + 0.36 * base.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l;
   const pos = g.attributes.position.array, nor = g.attributes.normal.array;
-  const ombre = g.userData.ombre as Float32Array;
+  const ombre = g.userData.ombre as Uint8Array;
   const col = new Float32Array(pos.length);
   const Y = a.yCorps, t = a.t, c = new THREE.Color();
   const boutNez = ajouter(a.museau, [0, -0.03, 0.09], t);
@@ -177,7 +124,7 @@ function peindreCorps(a: Anatomie, r: Robe, g: THREE.BufferGeometry): Float32Arr
     c.lerp(joue, rougeur * lisse(0.075 * t, 0.015 * t, ecart([Math.abs(p[0]), p[1], p[2]], pointJoue)));
     for (const q of creux) c.lerp(rose, lisse(0.016, 0.002, distance(q, ...p)) * 0.9);
     c.lerp(sabot, lisse(0.118, 0.1, p[1]));
-    c.multiplyScalar(ombre[i]);
+    c.multiplyScalar(ombre[i] / 255);
     c.toArray(col, i * 3);
   }
   return col;
@@ -185,14 +132,14 @@ function peindreCorps(a: Anatomie, r: Robe, g: THREE.BufferGeometry): Float32Arr
 
 function peindreCrins(m: Moule, id: string): Float32Array {
   const teintes = criniere(id).teintes.map((h) => new THREE.Color(h));
-  const ombre = m.crins.userData.ombre as Float32Array;
+  const { ombre, t, nuance } = m.crins.userData as Record<string, Uint8Array>;
   const col = new Float32Array(ombre.length * 3);
   const c = new THREE.Color();
   for (let i = 0; i < ombre.length; i++) {
-    const x = m.tCrins[i] * (teintes.length - 1);
+    const x = (t[i] / 255) * (teintes.length - 1);
     const k = Math.min(Math.floor(x), teintes.length - 1);
     c.copy(teintes[k]).lerp(teintes[Math.min(k + 1, teintes.length - 1)], x - k);
-    c.multiplyScalar(ombre[i] * m.nuanceCrins[i]).toArray(col, i * 3);
+    c.multiplyScalar((ombre[i] / 255) * (0.93 + (0.14 * nuance[i]) / 255)).toArray(col, i * 3);
   }
   return col;
 }
@@ -233,7 +180,7 @@ export interface Cheval {
 }
 
 export function construireCheval(apparence: Apparence): Cheval {
-  const m = moule(apparence.silhouette);
+  const m = moules[apparence.silhouette];
   const { a } = m;
   const os: Record<string, THREE.Bone> = {};
   const liste = a.os.map((o) => {

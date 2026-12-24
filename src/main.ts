@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './ui/style.css';
 import { activerSon, ebrouement, hennissement, note } from './audio/bruitages';
 import { Animateur } from './cheval/animer';
-import { construireCheval, type Cheval } from './cheval/construire';
+import { chargerMoules, construireCheval, type Cheval } from './cheval/construire';
 import { robe, ROBES, type Apparence, type Silhouette } from './data/robes';
 import { Coeurs } from './monde/coeurs';
 import { construirePre } from './monde/pre';
@@ -76,8 +76,7 @@ function placerCamera(dt: number) {
   vue.vitesse *= Math.exp(-dt * 4);
   if (!options.has('zoom')) vue.zoom += ((joue ? 1 : 1.12) - vue.zoom) * (1 - Math.exp(-dt * 2.5));
   const h = cheval.anatomie.hauteur;
-  const etroit = Math.max(1, 1.25 / camera.aspect);
-  const d = (2.35 + h * 1.72) * vue.zoom * etroit;
+  const d = (2.35 + h * 1.72) * vue.zoom;
   const vise = new THREE.Vector3(0, h * (options.has('zoom') ? 0.78 : 0.42), 0.12);
   camera.position.set(
     Math.sin(vue.angle) * Math.cos(vue.haut) * d,
@@ -164,8 +163,9 @@ addEventListener('pointerdown', (e) => {
 });
 
 // --- Démarrage ---------------------------------------------------------------
-function demarrer() {
+async function demarrer() {
   const debut = performance.now();
+  await chargerMoules();
   const portraits = options.get('photos') === '0' ? { robes: {}, silhouettes: { poney: '', cheval: '' } } : photographier();
   installerCheval();
 
@@ -174,6 +174,9 @@ function demarrer() {
   const qFixe = options.has('q');
   const taille = () => {
     camera.aspect = innerWidth / innerHeight;
+    // Écran étroit : on élargit le champ de vision pour garder le cheval en entier
+    const etroit = Math.max(1, 1.2 / camera.aspect);
+    camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(16)) * etroit));
     camera.updateProjectionMatrix();
     rendu.setSize(innerWidth, innerHeight, false);
   };

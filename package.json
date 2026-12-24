@@ -4,11 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
+    "dev": "npm run modeler && vite --host",
     "test": "vitest run",
-    "build": "tsc --noEmit && vite build",
-    "apercu": "vite build --mode apercu && node scripts/apercu.mjs",
-    "android": "npm run build && cap sync android"
+    "build": "npm run modeler && tsc --noEmit && vite build",
+    "apercu": "npm run modeler && vite build --mode apercu && node scripts/apercu.mjs",
+    "android": "npm run build && cap sync android",
+    "modeler": "node scripts/modeler.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

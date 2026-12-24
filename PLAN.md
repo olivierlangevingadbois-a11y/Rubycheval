@@ -11,13 +11,14 @@ Pas de « game over ». Pas de publicité, pas d'achats, pas besoin de savoir li
 
 | Sujet | Décision |
 |---|---|
-| Appareil | La tablette **Amazon Fire** de Ruby (Fire OS, une version d'Android) |
+| Appareil | La **Fire HD 10 Kids Pro** de Ruby, avec un profil **Amazon Kids** |
 | Style | **3D**, chevaux « jouets » aux formes arrondies, couleurs douces |
 | Dessins et modèles 3D | Faits par Claude, entièrement en code |
 | Voix | Enregistrée par un parent, à partir de la liste [`PHRASES-A-ENREGISTRER.md`](PHRASES-A-ENREGISTRER.md) |
 | Licornes | En apparence seulement : corne, ailes, crinière arc-en-ciel. Aucun pouvoir. |
 | Besoins du cheval | **Rien ne baisse quand Ruby ne joue pas.** Le jeu reste simple et ne la retient pas. |
 | Temps de jeu | Géré par les parents, donc rien dans le jeu |
+| Dépôt GitHub | Public pour l'instant, à passer en **privé** avant d'y mettre les voix |
 | Échéance | Aucune. On avance phase par phase, selon les tokens disponibles. |
 
 ---
@@ -186,16 +187,16 @@ Ce qui découle de cette construction :
 
 ### 4.3 Le budget de performance pour la Fire
 
-Les tablettes Fire sont modestes, donc le jeu vise la plus petite :
+La Fire HD 10 est la plus puissante de la gamme, mais elle reste modeste :
 
 | Indicateur | Objectif |
 |---|---|
 | Images par seconde | ≥ 30 en jeu |
 | Résolution de rendu | pixelRatio ≤ 1,5, réduit automatiquement si ça rame |
-| Triangles visibles | Moins de 60 000 |
+| Triangles visibles | Moins de 120 000 (environ 70 000 sans les ombres à la fin de la phase 1) |
 | Appels de dessin | Moins de 100 |
 | Textures | 512 px maximum |
-| Ombres dynamiques | Aucune |
+| Ombres dynamiques | Une seule, celle du cheval, coupée si ça rame |
 | Taille de l'APK | Moins de 40 Mo |
 
 ### 4.4 Son et voix
@@ -214,7 +215,9 @@ src/
   main.ts                démarrage, boucle de rendu, changement de scène
   scenes/                Accueil, Ecurie, Soins, Balade, Sellerie, Album, CoinParents
   cheval/
-    construire.ts        assemble le cheval 3D selon ses paramètres
+    anatomie.ts          squelette et formes du cheval et du poney
+    mouler.ts            modelage, fait à la fabrication du jeu et non sur la tablette
+    construire.ts        assemble le cheval 3D selon ses couleurs
     animer.ts            allures, respiration, queue, oreilles, gestes
     accessoires.ts
   monde/                 terrain, arbres, grange, animaux, objets à ramasser
@@ -258,7 +261,9 @@ interface Partie {
 - **Installer un APK.** Il faut autoriser les « applications de sources inconnues » pour le
   navigateur ou le gestionnaire de fichiers. C'est une manipulation à faire une seule fois.
 - **Mises à jour sans perdre la sauvegarde.** L'APK doit toujours être signé avec **la même
-  clé**. Claude la crée une fois, et elle est réutilisée à chaque fabrication.
+  clé**. Pour les essais, GitHub garde une clé temporaire, qu'il peut perdre après une semaine
+  sans fabrication. **Avant la première sauvegarde (phase 2), il faut une clé fixe**, à ranger
+  dans le dépôt une fois qu'il est privé.
 - **Bouton « retour » d'Android.** Il ramène à l'écurie et ne ferme jamais le jeu par
   accident.
 - **Orientation.** Le jeu est verrouillé en paysage.
@@ -273,10 +278,13 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
+**État :** les phases 0 et 1 sont faites. Il reste à valider le look du cheval et la fluidité
+sur la vraie tablette.
+
 | Phase | Contenu | Taille |
 |---|---|---|
-| **0. Fondations** | Projet Vite, TypeScript et Three.js. Scène 3D avec du sol et du ciel. Interface HTML. Fabrication automatique de l'APK. Mesure des images par seconde sur la Fire. | P |
-| **1. Le cheval 3D** | Cheval construit en code, avec ses robes et la crinière. Animations au repos (respiration, queue, oreilles, yeux). Il hennit quand on le touche. **On valide son look avec toi** avant d'aller plus loin. | G |
+| **0. Fondations** ✅ | Projet Vite, TypeScript et Three.js. Scène 3D avec du sol et du ciel. Interface HTML. Fabrication automatique de l'APK. Mesure des images par seconde sur la Fire. | P |
+| **1. Le cheval 3D** ✅ | Cheval construit en code, avec ses robes et la crinière. Animations au repos (respiration, queue, oreilles, yeux). Il hennit quand on le touche. **On valide son look avec toi** avant d'aller plus loin. | G |
 | **2. Premiers soins (MVP)** | La stalle. Nourrir, abreuver, brosser, câliner. Les envies, l'amitié, la sauvegarde. Les voix du lot 1 si elles sont prêtes. | M |
 | **3. Création et sellerie** | Création d'un cheval : silhouette, robe, crinière, marques, nom. Les accessoires, dont la corne et les ailes. | M |
 | **4. La balade** | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
@@ -308,12 +316,23 @@ créer, le décorer et en prendre soin.
 
 ---
 
-## 7. Questions restantes
+## 7. Essayer le jeu sur la tablette
 
-1. **Quel modèle de Fire ?** On le trouve dans Paramètres, Options de l'appareil, À propos
-   de la tablette Fire. Par exemple : Fire 7, Fire HD 8 ou Fire HD 10, et l'année.
-2. **Ruby utilise-t-elle un profil Amazon Kids ?** Ça change la façon d'installer le jeu.
-3. **Dépôt GitHub public ou privé ?** Le dépôt est **public** pour l'instant. Avec ta voix
-   et le prénom de Ruby dedans, je recommande de le passer en **privé**. Les tests passeraient
-   alors uniquement par l'APK, puisque GitHub Pages sur un dépôt privé demande un forfait
-   payant.
+1. Dans le **profil parent** de la Fire, ouvrir Silk et télécharger
+   [`rubycheval.apk`](https://github.com/olivierlangevingadbois-a11y/Rubycheval/releases/download/essai/rubycheval.apk).
+2. Ouvrir le fichier et autoriser l'installation depuis Silk quand la tablette le demande.
+3. Dans les réglages d'Amazon Kids, ajouter Rubycheval au contenu du profil de Ruby.
+
+**Mesurer la fluidité :** 5 touchers rapides dans le coin en haut à droite affichent le nombre
+d'images par seconde. L'objectif est d'au moins 30.
+
+## 8. Pour travailler sur le code
+
+| Commande | Effet |
+|---|---|
+| `npm run dev` | Lance le jeu dans le navigateur |
+| `npm test` | Lance les tests |
+| `npm run apercu` | Fabrique une page HTML unique dans `dist-apercu/` |
+| `node scripts/captures.mjs <dossier> "nom=robe=pie&angle=1"` | Prend des images du jeu |
+
+L'APK est fabriqué par GitHub à chaque changement du code et déposé dans la Release « essai ».

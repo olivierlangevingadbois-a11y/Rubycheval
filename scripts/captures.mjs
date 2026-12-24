@@ -11,7 +11,7 @@ await Promise.all(vues.map(async (v) => {
   const [nom, ...reste] = v.split('=');
   const params = new URLSearchParams(reste.join('='));
   const [l, h] = (params.get('ecran') ?? '1280x800').split('x').map(Number);
-  const page = await nav.newPage({ viewport: { width: l, height: h } });
+  const page = await nav.newPage({ viewport: { width: l, height: h }, deviceScaleFactor: Number(params.get('dpr') ?? 1) });
   page.on('console', (m) => m.type() === 'error' && console.log(nom, m.text()));
   page.on('pageerror', (e) => console.log(nom, e.message));
   await page.goto(`http://localhost:5199/?q=0&${params}`);
@@ -24,6 +24,7 @@ await Promise.all(vues.map(async (v) => {
     await page.mouse.click(x, y);
     await page.waitForTimeout(Number(params.get('apres') ?? 900));
   }
+  if (params.has('net')) await page.addStyleTag({ content: '#accueil, #ui { display: none !important }' });
   await page.screenshot({ path: `${dossier}/${nom}.png` });
 }));
 await nav.close();

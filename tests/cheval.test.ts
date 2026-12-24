@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { anatomie } from '../src/cheval/anatomie';
-import { poids } from '../src/cheval/construire';
+import { mouler, poids } from '../src/cheval/mouler';
 import { mailler, type V3 } from '../src/cheval/forme';
 import { CRINIERES, ROBES } from '../src/data/robes';
 import { NIVEAUX, Qualite } from '../src/qualite';
@@ -25,6 +25,15 @@ describe.each(['cheval', 'poney'] as const)('forme du %s', (s) => {
     let trous = 0;
     for (const [e, n] of aretes) if (aretes.get(e.split(',').reverse().join(',')) !== n) trous++;
     expect(trous).toBe(0);
+  });
+
+  it('le fichier préparé pour la tablette est complet', () => {
+    const f = mouler(s);
+    const [n, i] = new Uint32Array(f.buffer, 0, 2);
+    expect(n).toBeGreaterThan(5000);
+    expect(i % 3).toBe(0);
+    const indices = new Uint16Array(f.buffer, 8 + Math.ceil((n * 6) / 4) * 4, i);
+    expect(indices.reduce((x, y) => Math.max(x, y), 0)).toBe(n - 1);
   });
 
   it('tient dans la boîte de modelage et a les pieds au sol', () => {
