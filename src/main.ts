@@ -77,7 +77,7 @@ function placerCamera(dt: number) {
   if (!options.has('zoom')) vue.zoom += ((joue ? 1 : 1.12) - vue.zoom) * (1 - Math.exp(-dt * 2.5));
   const h = cheval.anatomie.hauteur;
   const d = (2.35 + h * 1.72) * vue.zoom;
-  const vise = new THREE.Vector3(0, h * (options.has('zoom') ? 0.78 : 0.42), 0.12);
+  const vise = new THREE.Vector3(0, h * (vue.zoom < 0.6 ? 0.78 : 0.45), 0.12);
   camera.position.set(
     Math.sin(vue.angle) * Math.cos(vue.haut) * d,
     vise.y + Math.sin(vue.haut) * d,
