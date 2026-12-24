@@ -16,6 +16,18 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Clé fixe fournie par GitHub (voir .github/workflows/apk.yml), sinon la clé d'essai habituelle
+    def cle = System.getenv("CLE_SIGNATURE")
+    if (cle) {
+        signingConfigs {
+            debug {
+                storeFile = file(cle)
+                storePassword = "android"
+                keyAlias = "rubycheval"
+                keyPassword = "android"
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled false

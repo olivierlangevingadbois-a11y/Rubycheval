@@ -261,9 +261,10 @@ interface Partie {
 - **Installer un APK.** Il faut autoriser les « applications de sources inconnues » pour le
   navigateur ou le gestionnaire de fichiers. C'est une manipulation à faire une seule fois.
 - **Mises à jour sans perdre la sauvegarde.** L'APK doit toujours être signé avec **la même
-  clé**. Pour les essais, GitHub garde une clé temporaire, qu'il peut perdre après une semaine
-  sans fabrication. **Avant la première sauvegarde (phase 2), il faut une clé fixe**, à ranger
-  dans le dépôt une fois qu'il est privé.
+  clé**. La clé est
+  fabriquée une seule fois par GitHub et rangée dans une « release » en brouillon nommée
+  `cle-signature`, visible seulement par qui peut écrire dans le dépôt. **Ne pas la supprimer** :
+  sans elle, il faudrait désinstaller le jeu et Ruby perdrait sa partie.
 - **Bouton « retour » d'Android.** Il ramène à l'écurie et ne ferme jamais le jeu par
   accident.
 - **Orientation.** Le jeu est verrouillé en paysage.

@@ -30,12 +30,30 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run android
-      # Même clé de signature d'une fois à l'autre, pour installer les mises à jour
-      # par-dessus. À remplacer par une clé fixe avant la première sauvegarde (phase 2).
-      - uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: cle-de-signature-essai
+      # Toujours la même clé de signature : sans elle, une mise à jour ne s'installe pas
+      # par-dessus l'ancienne et la partie de Ruby serait perdue. Elle est fabriquée une seule
+      # fois et rangée dans une « release » en brouillon, invisible du public.
+      # NE PAS SUPPRIMER ce brouillon (« cle-signature »).
+      - name: Retrouver la clé de signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cle="$RUNNER_TEMP/cle.keystore"
+          brouillons=$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft and .name == "cle-signature") | .id')
+          if [ -n "$brouillons" ]; then
+            # Si le téléchargement échoue, on s'arrête : surtout ne pas fabriquer une autre clé
+            fichier=$(gh api "repos/$GH_REPO/releases/$(head -1 <<<"$brouillons")/assets" --jq '.[] | select(.name == "cle.keystore") | .id')
+            gh api -H 'Accept: application/octet-stream' "repos/$GH_REPO/releases/assets/$fichier" > "$cle"
+          else
+            keytool -genkeypair -keystore "$cle" -storepass android -keypass android -alias rubycheval \
+              -keyalg RSA -keysize 2048 -validity 20000 -dname 'CN=Rubycheval'
+            gh release create cle-signature "$cle" --draft --title cle-signature \
+              --notes "Clé qui signe les mises à jour du jeu. Ne pas supprimer ni publier."
+          fi
+          keytool -list -keystore "$cle" -storepass android -alias rubycheval
+          echo "CLE_SIGNATURE=$cle" >> "$GITHUB_ENV"
       - name: Fabriquer l'APK
         working-directory: android
         env:
