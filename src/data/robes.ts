@@ -1,12 +1,14 @@
 // Couleurs des chevaux. Les codes « voix » renvoient à PHRASES-A-ENREGISTRER.md.
 
+import type { CodePhrase } from './phrases';
+
 export type Silhouette = 'cheval' | 'poney';
 export type Motif = 'pie' | 'appaloosa' | 'pommele';
 
 export interface Robe {
   id: string;
   nom: string;
-  voix: string;
+  voix: CodePhrase;
   corps: string;
   /** Bas des pattes. */
   pattes: string;
@@ -30,7 +32,7 @@ export const ROBES: Robe[] = [
 export interface CouleurCriniere {
   id: string;
   nom: string;
-  voix: string;
+  voix: CodePhrase;
   /** Une couleur, ou plusieurs pour un dégradé le long de la crinière. */
   teintes: string[];
 }

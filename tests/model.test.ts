@@ -1,0 +1,66 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { PHRASES } from '../src/data/phrases';
+import { niveau, progres, seuil } from '../src/model/amitie';
+import { Envies, ENVIES_PAR_PARTIE } from '../src/model/envies';
+import { lirePartie, nouvellePartie } from '../src/model/sauvegarde';
+
+describe('envies', () => {
+  it("ne se répètent pas, s'arrêtent d'elles-mêmes, et un soin suffit à les combler", () => {
+    for (let essai = 0; essai < 200; essai++) {
+      const e = new Envies();
+      const vues: string[] = [];
+      for (let i = 0; i < ENVIES_PAR_PARTIE; i++) {
+        const x = e.suivante()!;
+        expect(vues.slice(-3)).not.toContain(x);
+        vues.push(x);
+        expect(e.suivante()).toBe(x); // l'envie attend, sans changer
+        expect(e.donner(x)).toBe(true);
+      }
+      expect(e.suivante()).toBeNull();
+      expect(e.comble).toBe(true);
+    }
+  });
+  it("n'importe quel repas comble une petite faim, mais pas une soif", () => {
+    const e = new Envies(() => 0);
+    expect(e.suivante()).toBe('carotte');
+    expect(e.donner('eau')).toBe(false);
+    expect(e.donner('foin')).toBe(true);
+    expect(e.donner('foin')).toBe(false);
+  });
+});
+
+describe('amitié', () => {
+  it('monte sans jamais redescendre', () => {
+    let avant = 0;
+    for (let p = 0; p < 500; p++) {
+      const total = niveau(p) + progres(p);
+      expect(total).toBeGreaterThanOrEqual(avant);
+      expect(progres(p)).toBeLessThan(1);
+      avant = total;
+    }
+    expect(niveau(seuil(3))).toBe(3);
+    expect(niveau(seuil(3) - 1)).toBe(2);
+  });
+});
+
+describe('sauvegarde', () => {
+  it('se relit telle quelle', () => {
+    const p = nouvellePartie();
+    Object.assign(p.chevaux[0], { silhouette: 'poney', robe: 'pie', criniere: 'arc-en-ciel', amitie: 31 });
+    expect(lirePartie(JSON.stringify(p))).toEqual(p);
+  });
+  it('repart sur un cheval valide si elle est vide ou abîmée', () => {
+    for (const t of [null, '', '{', 'null', '[]', '{"chevaux":3}', '{"chevaux":[null,5]}']) expect(lirePartie(t)).toEqual(nouvellePartie());
+    const p = lirePartie('{"version":1,"actif":"zzz","chevaux":[{"id":"a","robe":"licorne","criniere":7,"amitie":-4,"nom":"Étoile"}]}');
+    expect(p.actif).toBe('a');
+    expect(p.chevaux[0]).toMatchObject({ robe: 'alezan', criniere: 'dore', amitie: 0, silhouette: 'cheval', nom: 'Étoile' });
+  });
+});
+
+describe('phrases', () => {
+  it('sont identiques à la liste à enregistrer', () => {
+    const liste = readFileSync('PHRASES-A-ENREGISTRER.md', 'utf8');
+    for (const [code, texte] of Object.entries(PHRASES)) expect(liste).toContain(`| ${code} | ${texte} |`);
+  });
+});

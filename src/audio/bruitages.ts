@@ -132,3 +132,65 @@ export function note(degre = 0, c: BaseAudioContext | null = ctx, vers: AudioNod
     o.stop(t + d + 0.02);
   }
 }
+
+/** Un petit bruit filtré : base des croquements, frottements et éclaboussures. */
+function froissement(t: number, duree: number, frequence: number, volume: number, q = 1) {
+  if (!ctx) return;
+  const s = souffle(ctx), f = ctx.createBiquadFilter(), v = ctx.createGain();
+  f.type = 'bandpass';
+  f.frequency.value = frequence;
+  f.Q.value = q;
+  v.gain.setValueAtTime(0, t);
+  v.gain.linearRampToValueAtTime(volume, t + duree * 0.15);
+  v.gain.exponentialRampToValueAtTime(0.001, t + duree);
+  s.connect(f).connect(v).connect(sortie);
+  s.start(t, Math.random());
+  s.stop(t + duree + 0.02);
+}
+
+function goutte(t: number, de: number, a: number, duree: number, volume: number) {
+  if (!ctx) return;
+  const o = ctx.createOscillator(), v = ctx.createGain();
+  o.frequency.setValueAtTime(de, t);
+  o.frequency.exponentialRampToValueAtTime(a, t + duree);
+  v.gain.setValueAtTime(0, t);
+  v.gain.linearRampToValueAtTime(volume, t + duree * 0.2);
+  v.gain.exponentialRampToValueAtTime(0.001, t + duree);
+  o.connect(v).connect(sortie);
+  o.start(t);
+  o.stop(t + duree + 0.02);
+}
+
+/** Crounch ! `mou` pour le foin, plus feutré que la carotte. */
+export function croquer(mou = false) {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01;
+  for (let i = 0; i < (mou ? 3 : 6); i++)
+    froissement(t + i * 0.022 + Math.random() * 0.012, mou ? 0.12 : 0.045, (mou ? 1500 : 2300) + Math.random() * 1500, mou ? 0.22 : 0.75, mou ? 0.7 : 1.6);
+  if (!mou) goutte(t, 260, 110, 0.07, 0.25);
+}
+
+/** Une gorgée : « glou ». */
+export function gorgee() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01, h = 1 + Math.random() * 0.25;
+  goutte(t, 210 * h, 520 * h, 0.11, 0.4);
+  goutte(t + 0.12, 180 * h, 390 * h, 0.09, 0.26);
+  froissement(t, 0.16, 900, 0.09);
+}
+
+/** Un coup de brosse. */
+export function frotter() {
+  if (ctx) froissement(ctx.currentTime + 0.005, 0.17, 2600 + Math.random() * 900, 0.2, 0.6);
+}
+
+/** Petites notes qui montent : « c'est réussi ! ». */
+export function reussite(grande = false) {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01;
+  (grande ? [0, 4, 7, 12, 16, 19, 24] : [7, 12, 16]).forEach((n, i) => {
+    const f = 523.25 * 2 ** (n / 12);
+    goutte(t + i * 0.085, f, f, 0.42, 0.2);
+    goutte(t + i * 0.085, f * 2, f * 2, 0.22, 0.07);
+  });
+}

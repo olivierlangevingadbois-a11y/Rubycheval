@@ -4,14 +4,29 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Rubycheval</title>
-    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. On caresse un cheval aux formes de jouet dans un pré fleuri, on tourne autour de lui et on choisit sa robe, sa crinière et sa taille avec de gros boutons illustrés." />
+    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse et on le caresse. Dans un pré fleuri, on choisit sa robe, sa crinière et sa taille avec de gros boutons illustrés." />
   </head>
   <body>
     <canvas id="scene" aria-label="Un cheval dans un pré fleuri"></canvas>
-    <div id="ui" hidden>
-      <nav id="themes" aria-label="Quoi changer"></nav>
-      <div id="choix" role="group" aria-label="Choix"></div>
+    <div id="ui" data-lieu="stalle" hidden>
+      <div class="stalle">
+        <button id="look" class="carre" aria-label="Changer le look du cheval">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M20 92 C20 64 28 42 44 28 L46 12 L58 23 C72 30 84 50 88 64 C89 76 78 81 68 76 C60 70 54 68 50 68 C52 78 54 84 56 92 Z" fill="#c4692f" /><path d="M48 14 C22 20 6 46 8 92 L28 92 C24 82 36 78 30 68 C40 66 36 56 36 52 C46 50 42 40 44 38 C52 36 52 28 48 14Z" fill="#a57be0" /><circle cx="59" cy="45" r="5" fill="#2a1a18" /><path d="M80 6 L84 18 L96 22 L84 26 L80 38 L76 26 L64 22 L76 18 Z" fill="#ffd34d" /></svg>
+        </button>
+        <div id="amitie" role="img"></div>
+        <button id="bulle" inert></button>
+        <div id="outils" role="group" aria-label="Objets"></div>
+      </div>
+      <div class="pre">
+        <button id="maison" class="carre" aria-label="Retour à l'écurie">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 44 L18 88 L82 88 L82 44 L50 20 Z" fill="#d8504c" /><path d="M8 48 L50 14 L92 48" fill="none" stroke="#5b3524" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" /><path d="M36 88 L36 56 L64 56 L64 88 Z M36 56 L64 88 M64 56 L36 88" fill="#a33b38" stroke="#fff8ea" stroke-width="5" stroke-linejoin="round" /></svg>
+        </button>
+        <nav id="themes" aria-label="Quoi changer"></nav>
+        <div id="choix" role="group" aria-label="Choix"></div>
+      </div>
+      <p id="legende" aria-live="polite"></p>
     </div>
+    <div id="voile"></div>
     <button id="accueil" aria-label="Jouer" disabled>
       <span id="titre">Rubycheval</span>
       <span id="jouer"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 24 L78 50 L36 76 Z" /></svg></span>

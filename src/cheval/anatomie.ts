@@ -34,6 +34,8 @@ export interface Anatomie {
   crane: V3;
   museau: V3;
   oeil: V3;
+  /** Devant les lèvres, dans le repère de l'os de la tête. */
+  bouche: V3;
   hauteur: number;
 }
 
@@ -144,7 +146,7 @@ export function anatomie(silhouette: Silhouette): Anatomie {
   const oeil = poser(champ, ajouter(crane, [0.14, 0.032, 0.14], t), -0.036 * t);
 
   return {
-    os, corps, crins, zones, champ, t, yCorps: Y, jambe: j, echelle, crane, museau, oeil,
+    os, corps, crins, zones, champ, t, bouche: ajouter(ajouter(museau, [0, -0.055, 0.15], t), cou2, -1), yCorps: Y, jambe: j, echelle, crane, museau, oeil,
     hauteur: (crane[1] + 0.3 * t) * echelle,
   };
 }

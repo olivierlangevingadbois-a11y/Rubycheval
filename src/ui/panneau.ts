@@ -1,6 +1,7 @@
 // Panneau de choix : trois thèmes à gauche, les options en bas. Tout en images.
 
 import { note } from '../audio/bruitages';
+import { dire } from '../audio/voix';
 import { CRINIERES, ROBES, type Apparence, type Silhouette } from '../data/robes';
 
 type Theme = keyof Apparence;
@@ -55,6 +56,7 @@ export function installerPanneau(etat: Apparence, portraits: Portraits, change: 
         const b = bouton(ICONES[t][0], t === courant, () => {
           courant = t;
           note(i);
+          dire(({ robe: 'cre-03', criniere: 'cre-04', silhouette: 'cre-02' } as const)[t]);
           dessiner();
         });
         b.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">${ICONES[t][1]}</svg>`;
@@ -68,6 +70,8 @@ export function installerPanneau(etat: Apparence, portraits: Portraits, change: 
           Object.assign(etat, { [courant]: o.id });
           note(i + 1);
           change(courant);
+          const voix = [...ROBES, ...CRINIERES].find((x) => x.id === o.id && (courant === 'robe') === 'corps' in x)?.voix;
+          if (voix && courant !== 'silhouette') dire(voix);
           for (const x of choix.children) x.setAttribute('aria-pressed', String(x === b));
         });
         b.style.background = `${o.fond} center / cover`;

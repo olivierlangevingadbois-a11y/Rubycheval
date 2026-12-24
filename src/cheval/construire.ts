@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { criniere, robe, type Apparence, type Robe, type Silhouette } from '../data/robes';
 import { anatomie, type Anatomie } from './anatomie';
-import { ajouter, distance, poser, type V3 } from './forme';
+import { ajouter, distance, gradient, poser, type V3 } from './forme';
 import { FINESSE, lire } from './mouler';
 import urlCheval from './moules/cheval.bin?url';
 import urlPoney from './moules/poney.bin?url';
@@ -176,6 +176,14 @@ export interface Cheval {
   paupieres: THREE.Object3D[];
   anatomie: Anatomie;
   habiller(robeId: string, criniereId: string): void;
+  /** Couvre le côté visible de poussière. `quantite` de 0 à 1. */
+  salir(quantite: number): void;
+  /** Brosse autour d'un point (repère du cheval). Renvoie la poussière enlevée. */
+  brosser(point: V3, rayon: number): number;
+  /** Part de la poussière qui reste, de 0 (propre) à 1. */
+  salete(): number;
+  /** Premier point du corps touché par un rayon (repère du cheval), ou rien. */
+  viser(origine: THREE.Vector3, direction: THREE.Vector3): { point: V3; normale: V3 } | null;
   liberer(): void;
 }
 
@@ -267,16 +275,87 @@ export function construireCheval(apparence: Apparence): Cheval {
     os.tete.add(new THREE.Mesh(new THREE.TubeGeometry(bouche, 18, 0.0062 * a.t, 6), trait));
   }
 
+  // Poussière : une valeur par sommet, mélangée à la couleur de la robe
+  const positions = m.corps.attributes.position.array;
+  const N = positions.length / 3;
+  const poussiere = new Float32Array(N);
+  let propre: Float32Array, terre = new THREE.Color(), depart = 0;
+  const peindrePoussiere = () => {
+    const c = corps.geometry.attributes.color as THREE.BufferAttribute, t = c.array;
+    const ombre = m.corps.userData.ombre as Uint8Array;
+    for (let i = 0; i < N; i++) {
+      const d = poussiere[i] * 0.85, o = ombre[i] / 255;
+      t[i * 3] = propre[i * 3] * (1 - d) + terre.r * o * d;
+      t[i * 3 + 1] = propre[i * 3 + 1] * (1 - d) + terre.g * o * d;
+      t[i * 3 + 2] = propre[i * 3 + 2] * (1 - d) + terre.b * o * d;
+    }
+    c.needsUpdate = true;
+  };
+  const total = () => poussiere.reduce((s, x) => s + x, 0);
+  const salir = (quantite: number) => {
+    const Y = a.yCorps, taches: [V3, number][] = [
+      [[0.28, Y + 0.12, 0.32], 0.17], [[0.31, Y - 0.05, 0.02], 0.2], [[0.27, Y + 0.14, -0.3], 0.19], [[0.17, Y + 0.3, -0.06], 0.13],
+      [[0.27, Y - 0.12, -0.38], 0.14], [ajouter(a.os.find((o) => o.nom === 'cou1')!.pivot, [0.18, 0.14, 0.04]), 0.13], [[0.16, Y - 0.12, 0.52], 0.13],
+      [[0.2, 0.42 * a.jambe + 0.1, 0.4], 0.12], [[0.2, 0.3 * a.jambe + 0.1, -0.44], 0.13],
+    ];
+    // Quelques éclaboussures autour des grandes taches
+    for (let i = 0; i < 16; i++) {
+      const [q, rayon] = taches[i % 9], angle = i * 2.4;
+      taches.push([ajouter(q, [0, Math.cos(angle) * rayon * 1.25, Math.sin(angle) * rayon * 1.25]), 0.035 + 0.02 * ((i * 0.618) % 1)]);
+    }
+    for (let i = 0; i < N; i++) {
+      const p = lire(positions, i);
+      const bord = ondule(p) * 0.03 + Math.sin(p[1] * 41 + p[2] * 29) * Math.sin(p[2] * 47 - p[0] * 23) * 0.034;
+      let d = 0;
+      for (const [q, rayon] of taches) d = Math.max(d, lisse(rayon, rayon * 0.6, ecart(p, q) + bord * Math.min(1, rayon / 0.13)));
+      poussiere[i] = d * quantite;
+    }
+    depart = total();
+    peindrePoussiere();
+  };
+  const brosser = (q: V3, rayon: number) => {
+    let enleve = 0;
+    for (let i = 0; i < N; i++) {
+      if (!poussiere[i]) continue;
+      const force = lisse(rayon, rayon * 0.5, ecart(lire(positions, i), q)) * 0.55;
+      if (!force) continue;
+      const reste = poussiere[i] * (1 - force);
+      enleve += poussiere[i] - reste;
+      poussiere[i] = reste < 0.04 ? 0 : reste;
+    }
+    if (enleve) peindrePoussiere();
+    return enleve;
+  };
+  const inverse = new THREE.Matrix4(), o = new THREE.Vector3(), dir = new THREE.Vector3();
+  const viser = (origine: THREE.Vector3, direction: THREE.Vector3) => {
+    inverse.copy(groupe.matrixWorld).invert();
+    o.copy(origine).applyMatrix4(inverse);
+    dir.copy(direction).transformDirection(inverse);
+    // On avance le long du rayon, chaque fois de la distance qui nous sépare du corps
+    for (let k = 0, loin = 0; k < 70 && loin < 14; k++) {
+      const p: V3 = [o.x + dir.x * loin, o.y + dir.y * loin, o.z + dir.z * loin];
+      const d = a.champ(...p);
+      if (d < 0.006) return { point: p, normale: gradient(a.champ, ...p) };
+      loin += d * 0.95;
+    }
+    return null;
+  };
+
   const habiller = (robeId: string, criniereId: string) => {
     const r = robe(robeId);
-    corps.geometry.setAttribute('color', new THREE.BufferAttribute(peindreCorps(a, r, m.corps), 3));
+    propre = peindreCorps(a, r, m.corps);
+    // Terre foncée sur les chevaux clairs, poussière claire sur les chevaux foncés
+    terre = new THREE.Color(new THREE.Color(r.corps).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l > 0.42 ? '#6b4f39' : '#c4ae90');
+    corps.geometry.setAttribute('color', new THREE.BufferAttribute(propre.slice(), 3));
+    if (depart) peindrePoussiere();
     crins.geometry.setAttribute('color', new THREE.BufferAttribute(peindreCrins(m, criniereId), 3));
     peauPaupiere.color.set(r.motif === 'pie' ? r.tache! : r.corps).multiplyScalar(0.92);
   };
   habiller(apparence.robe, apparence.criniere);
 
   return {
-    groupe, os, paupieres, anatomie: a, habiller,
+    groupe, os, paupieres, anatomie: a, habiller, salir, brosser, viser,
+    salete: () => (depart ? total() / depart : 0),
     liberer() {
       groupe.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       mats.forEach((x) => x.dispose());

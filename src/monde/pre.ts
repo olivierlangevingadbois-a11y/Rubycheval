@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const CIEL_HAUT = '#5db4ec', CIEL_BAS = '#d8f1fb';
 
 /** Hasard toujours identique, pour que le pré soit le même à chaque partie. */
-function des(graine: number) {
+export function des(graine: number) {
   let s = graine;
   return (a = 0, b = 1) => {
     s = (s * 1664525 + 1013904223) >>> 0;
@@ -30,7 +30,7 @@ function colorer(g: THREE.BufferGeometry, f: (p: THREE.Vector3, n: THREE.Vector3
   return g;
 }
 
-const uni = (g: THREE.BufferGeometry, bas: string, haut = bas) => {
+export const uni = (g: THREE.BufferGeometry, bas: string, haut = bas) => {
   g.computeBoundingBox();
   const b = g.boundingBox!, a = new THREE.Color(bas), h = new THREE.Color(haut), c = new THREE.Color();
   return colorer(g, (p) => c.copy(a).lerp(h, (p.y - b.min.y) / (b.max.y - b.min.y || 1)));
@@ -48,7 +48,7 @@ function arbre(r: ReturnType<typeof des>) {
 }
 
 /** Place des copies d'un modèle, par secteurs, pour ne pas dessiner ce qui est hors de l'écran. */
-function planter(groupe: THREE.Group, g: THREE.BufferGeometry, mat: THREE.Material, lieux: THREE.Matrix4[], couleurs?: THREE.Color[]) {
+export function planter(groupe: THREE.Group, g: THREE.BufferGeometry, mat: THREE.Material, lieux: THREE.Matrix4[], couleurs?: THREE.Color[]) {
   const secteurs = new Map<number, number[]>();
   lieux.forEach((m, i) => {
     const s = Math.floor(((Math.atan2(m.elements[14], m.elements[12]) / Math.PI + 1) / 2) * 7.999);
@@ -74,12 +74,16 @@ export interface Decor {
   avancer(t: number): void;
   /** Quantité d'herbe et de fleurs, de 0 à 1 (baisse si la tablette rame). */
   densite(d: number): void;
+  fond: THREE.Color;
+  brume: THREE.Fog;
+  /** Jusqu'où la vue peut tourner autour du cheval, et monter (en radians). */
+  angles: [number, number];
+  hauteurs: [number, number];
 }
 
 export function construirePre(scene: THREE.Scene): Decor {
   const r = des(7);
   const groupe = new THREE.Group();
-  scene.fog = new THREE.Fog('#cfeaf4', 16, 46);
 
   const ciel = new THREE.Mesh(
     new THREE.SphereGeometry(60, 24, 16),
@@ -207,6 +211,10 @@ export function construirePre(scene: THREE.Scene): Decor {
   return {
     groupe,
     soleil,
+    fond: new THREE.Color(CIEL_HAUT),
+    brume: new THREE.Fog('#cfeaf4', 16, 46),
+    angles: [-Infinity, Infinity],
+    hauteurs: [0.03, 0.62],
     avancer: (t) => { nuages.rotation.y = t * 0.006; },
     densite: (d) => { for (const m of semis) m.count = Math.round(m.userData.total * d); },
   };

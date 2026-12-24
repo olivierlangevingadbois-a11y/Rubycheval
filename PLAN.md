@@ -278,14 +278,14 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0 et 1 sont faites. Il reste à valider le look du cheval et la fluidité
-sur la vraie tablette.
+**État :** les phases 0, 1 et 2 sont faites, et Ruby a adopté le cheval. Il reste à mesurer la
+fluidité sur la vraie tablette.
 
 | Phase | Contenu | Taille |
 |---|---|---|
 | **0. Fondations** ✅ | Projet Vite, TypeScript et Three.js. Scène 3D avec du sol et du ciel. Interface HTML. Fabrication automatique de l'APK. Mesure des images par seconde sur la Fire. | P |
 | **1. Le cheval 3D** ✅ | Cheval construit en code, avec ses robes et la crinière. Animations au repos (respiration, queue, oreilles, yeux). Il hennit quand on le touche. **On valide son look avec toi** avant d'aller plus loin. | G |
-| **2. Premiers soins (MVP)** | La stalle. Nourrir, abreuver, brosser, câliner. Les envies, l'amitié, la sauvegarde. Les voix du lot 1 si elles sont prêtes. | M |
+| **2. Premiers soins (MVP)** ✅ | La stalle. Nourrir, abreuver, brosser, câliner. Les envies, l'amitié, la sauvegarde. Les voix du lot 1 si elles sont prêtes. | M |
 | **3. Création et sellerie** | Création d'un cheval : silhouette, robe, crinière, marques, nom. Les accessoires, dont la corne et les ailes. | M |
 | **4. La balade** | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
 | **5. L'écurie complète** | La grange avec les stalles. Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
@@ -315,6 +315,17 @@ créer, le décorer et en prendre soin.
 - Ses idées vont dans `IDEES-RUBY.md`.
 
 ---
+
+### Ce que la phase 2 a précisé
+
+- **Un objet se glisse ou se touche.** Touché, il va tout seul jusqu'au cheval. Lâché n'importe
+  où, aussi. Rapporté dans la barre, il se range.
+- **Les envies s'arrêtent d'elles-mêmes** après 6 par partie : le cheval est comblé. Les soins
+  restent possibles, sans rien demander.
+- **N'importe quel repas comble une petite faim**, même si la bulle montre une carotte.
+- **L'amitié** : 1 point par soin, 3 quand il répond à une envie. Paliers à 8, 24, 48, 80 points.
+- **Les voix** se déposent dans `src/voix/` avec leur code (`acc-01.mp3`). Le jeu les prend
+  automatiquement ; en attendant, le texte s'affiche.
 
 ## 7. Essayer le jeu sur la tablette
 
