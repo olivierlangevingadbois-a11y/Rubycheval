@@ -48,7 +48,7 @@ Le jeu n'a aucun des mécanismes habituels pour faire revenir les joueurs :
 - **pas de notification ;**
 - **pas de jauge qui stresse.** Le cheval a juste une petite **envie** (une bulle : carotte,
   brosse, balade…). Ruby peut la combler ou l'ignorer ;
-- **l'amitié ne fait que monter.** Elle débloque des surprises : accessoires, lieux, nouveaux
+- **l'amitié ne fait que monter.** Elle débloque des surprises : lieux, nouveaux
   chevaux.
 
 ### Propres à la 3D
@@ -279,15 +279,15 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0, 1 et 2 sont faites, et Ruby a adopté le cheval. Il reste à mesurer la
-fluidité sur la vraie tablette.
+**État :** les phases 0 à 3 sont faites : c'est la version « cadeau ». Ruby a adopté le cheval.
+Il reste à mesurer la fluidité sur la vraie tablette.
 
 | Phase | Contenu | Taille |
 |---|---|---|
 | **0. Fondations** ✅ | Projet Vite, TypeScript et Three.js. Scène 3D avec du sol et du ciel. Interface HTML. Fabrication automatique de l'APK. Mesure des images par seconde sur la Fire. | P |
 | **1. Le cheval 3D** ✅ | Cheval construit en code, avec ses robes et la crinière. Animations au repos (respiration, queue, oreilles, yeux). Il hennit quand on le touche. **On valide son look avec toi** avant d'aller plus loin. | G |
 | **2. Premiers soins (MVP)** ✅ | La stalle. Nourrir, abreuver, brosser, câliner. Les envies, l'amitié, la sauvegarde. Les voix du lot 1 si elles sont prêtes. | M |
-| **3. Création et sellerie** | Création d'un cheval : silhouette, robe, crinière, marques, nom. Les accessoires, dont la corne et les ailes. | M |
+| **3. Création et sellerie** ✅ | Création d'un cheval : silhouette, robe, crinière, marques, nom. Les accessoires, dont la corne et les ailes. | M |
 | **4. La balade** | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
 | **5. L'écurie complète** | La grange avec les stalles. Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
 | **6. Plusieurs chevaux et album** | L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
@@ -327,6 +327,22 @@ créer, le décorer et en prendre soin.
 - **L'amitié** : 1 point par soin, 3 quand il répond à une envie. Paliers à 8, 24, 48, 80 points.
 - **Les voix** se déposent dans `src/voix/` avec leur code (`acc-01.mp3`). Le jeu les prend
   automatiquement ; en attendant, le texte s'affiche.
+
+### Ce que la phase 3 a précisé
+
+- **La création est guidée** : une question à la fois, avec une grosse flèche. Elle se lance
+  tant que le cheval n'a pas de nom. Un cheval des versions précédentes garde son look et son
+  amitié : le jeu lui demande seulement son nom.
+- **Les noms se choisissent sur un dessin** (Étoile, Soleil, Lune, Nuage, Flocon, Éclair,
+  Biscuit, Fraise), ou s'écrivent au clavier avec le crayon (14 lettres au plus).
+- **Tous les accessoires sont disponibles dès le début** : rien à débloquer ni à attendre.
+  Toucher un accessoire le met, le retoucher l'enlève.
+- **Une seule couleur pour toute la tenue** (6 choix). La corne, les ailes, les fleurs et le
+  tapis arc-en-ciel gardent les leurs.
+- **La selle, la couverture et les ailes s'enlèvent toutes seules** pendant le brossage, puis
+  reviennent.
+- **Vérifier le jeu** : `npm test` pour la logique et les formes, puis `npm run apercu` et
+  `node scripts/jouer.mjs` pour jouer automatiquement à tous les parcours.
 
 ## 7. Essayer le jeu sur la tablette
 

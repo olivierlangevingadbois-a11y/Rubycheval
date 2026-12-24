@@ -1,12 +1,16 @@
 // Sauvegarde du jeu dans la tablette. Une sauvegarde abîmée ne bloque jamais le jeu.
 
-import { CRINIERES, ROBES, type Apparence } from '../data/robes';
+import { accessoire, basculer, TEINTES } from '../data/accessoires';
+import { LONGUEUR_NOM } from '../data/noms';
+import { basculerMarque, CRINIERES, MARQUES, ROBES, type Apparence } from '../data/robes';
 
 export const VERSION = 1;
 const CLE = 'rubycheval';
 
 export interface ChevalSauve extends Apparence {
   id: string;
+  /** Vide tant que Ruby ne l'a pas choisi. */
+  nom: string;
   /** Ne fait que monter. */
   amitie: number;
 }
@@ -20,9 +24,11 @@ export interface Partie {
 
 export const nouvellePartie = (): Partie => ({
   version: VERSION,
-  chevaux: [{ id: 'cheval-1', silhouette: 'cheval', robe: 'alezan', criniere: 'dore', amitie: 0 }],
+  chevaux: [{ id: 'cheval-1', nom: '', silhouette: 'cheval', robe: 'alezan', criniere: 'dore', marques: [], accessoires: [], teinte: 'rose', amitie: 0 }],
   actif: 'cheval-1',
 });
+
+const mots = (x: unknown) => (Array.isArray(x) ? x.filter((m) => typeof m === 'string') : []);
 
 function lireCheval(x: unknown): ChevalSauve | null {
   const c = x as Partial<ChevalSauve> | null;
@@ -33,6 +39,11 @@ function lireCheval(x: unknown): ChevalSauve | null {
     silhouette: c.silhouette === 'poney' ? 'poney' : 'cheval',
     robe: ROBES.some((r) => r.id === c.robe) ? c.robe! : ROBES[0].id,
     criniere: CRINIERES.some((r) => r.id === c.criniere) ? c.criniere! : 'dore',
+    nom: typeof c.nom === 'string' ? c.nom.trim().slice(0, LONGUEUR_NOM) : '',
+    // Remis un par un : deux accessoires ne peuvent pas prendre la même place
+    marques: [...new Set(mots(c.marques))].filter((m) => MARQUES.some((x) => x.id === m)).reduce<string[]>(basculerMarque, []),
+    accessoires: [...new Set(mots(c.accessoires))].filter(accessoire).reduce<string[]>(basculer, []),
+    teinte: TEINTES.some((t) => t.id === c.teinte) ? c.teinte! : 'rose',
     amitie: Number.isFinite(c.amitie) ? Math.max(0, c.amitie!) : 0,
   };
 }

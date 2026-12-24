@@ -67,7 +67,7 @@ Choisis ce qui est le plus simple pour toi :
 | rob-06 | Pie, avec des grandes taches ! |
 | rob-07 | Appaloosa, avec des petits pois ! |
 
-### Couleurs des crinières
+### Couleurs des crinières et des accessoires
 
 | Code | Phrase |
 |---|---|
@@ -79,6 +79,23 @@ Choisis ce qui est le plus simple pour toi :
 | col-06 | Violet ! |
 | col-07 | Bleu ! |
 | col-08 | Arc-en-ciel ! |
+| col-09 | Rouge ! |
+| col-10 | Vert ! |
+
+### Noms de chevaux
+
+Ruby choisit le nom sur un dessin : la voix lui dit ce que c'est.
+
+| Code | Phrase |
+|---|---|
+| nom-01 | Étoile ! |
+| nom-02 | Soleil ! |
+| nom-03 | Lune ! |
+| nom-04 | Nuage ! |
+| nom-05 | Flocon ! |
+| nom-06 | Éclair ! |
+| nom-07 | Biscuit ! |
+| nom-08 | Fraise ! |
 
 ### Les envies du cheval
 
@@ -129,6 +146,7 @@ Choisis ce qui est le plus simple pour toi :
 | sel-05 | Des ailes ! |
 | sel-06 | Une jolie selle ! |
 | sel-07 | Des rubans dans sa crinière ! |
+| sel-08 | Choisis une couleur ! |
 
 ---
 
@@ -201,7 +219,7 @@ Choisis ce qui est le plus simple pour toi :
 
 ---
 
-**Total : 59 phrases au lot 1 et 45 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+**Total : 70 phrases au lot 1 et 45 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
 environ 15 à 20 minutes par lot, pauses comprises.
 
 **Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval

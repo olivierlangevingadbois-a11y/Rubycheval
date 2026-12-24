@@ -2,8 +2,9 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { matiere } from '../cheval/construire';
+import { matiere } from '../cheval/matiere';
 import type { Soin } from '../model/envies';
+import type { Photographe } from '../studio';
 
 export type NomObjet = Exclude<Soin, 'calin'>;
 
@@ -91,32 +92,6 @@ function brosse() {
 const MODELES: Record<NomObjet, () => THREE.Group> = { carotte, pomme, foin, eau: seau, brosse };
 export const creerObjet = (n: NomObjet) => MODELES[n]();
 
-/** Dessine chaque objet une fois, pour s'en servir comme image de bouton. */
-export function photographierObjets(rendu: THREE.WebGLRenderer): Record<NomObjet, string> {
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#fff8ea');
-  scene.add(new THREE.HemisphereLight('#ffffff', '#e8d8c0', 2.4));
-  const s = new THREE.DirectionalLight('#fff4e0', 2.4);
-  s.position.set(2, 4, 3);
-  scene.add(s);
-  const cam = new THREE.PerspectiveCamera(20, 1, 0.01, 20);
-  rendu.setPixelRatio(1);
-  rendu.setSize(176, 176, false);
-  const tourner: Record<NomObjet, [number, number, number]> = { carotte: [0.5, 2.25, -0.5], pomme: [0.2, 0.3, 0], foin: [0.5, 0.95, 0.5], eau: [0.42, 0.5, 0], brosse: [0.55, 0.5, 0.25] };
-  return Object.fromEntries(
-    (Object.keys(MODELES) as NomObjet[]).map((n) => {
-      const o = creerObjet(n);
-      const socle = new THREE.Group().add(o);
-      o.rotation.set(...tourner[n]);
-      scene.add(socle);
-      const b = new THREE.Box3().setFromObject(o, true), centre = b.getCenter(new THREE.Vector3());
-      const r = b.getSize(new THREE.Vector3());
-      cam.position.copy(centre).add(new THREE.Vector3(0, 0, Math.max(r.x, r.y) * 3.35 + r.z / 2));
-      cam.lookAt(centre);
-      rendu.render(scene, cam);
-      const url = rendu.domElement.toDataURL('image/jpeg', 0.88);
-      scene.remove(socle);
-      return [n, url];
-    }),
-  ) as Record<NomObjet, string>;
-}
+const TOURS: Record<NomObjet, [number, number, number]> = { carotte: [0.5, 2.25, -0.5], pomme: [0.2, 0.3, 0], foin: [0.5, 0.95, 0.5], eau: [0.42, 0.5, 0], brosse: [0.55, 0.5, 0.25] };
+export const photographierObjets = (photo: Photographe) =>
+  Object.fromEntries((Object.keys(MODELES) as NomObjet[]).map((n) => [n, photo(creerObjet(n), TOURS[n])])) as Record<NomObjet, string>;

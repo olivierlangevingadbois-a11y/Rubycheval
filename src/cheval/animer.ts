@@ -144,6 +144,14 @@ export class Animateur {
       );
     }
 
+    // Ailes : un souffle au repos, de grands battements quand il bondit de joie
+    const vole = r === 'joie' ? e : 0;
+    for (const x of this.cheval.ailes) {
+      const s = x.userData.cote as number;
+      const bat = Math.sin(t * 1.3) * 0.05 * (1 - vole) + vole * (Math.sin(this.tr * 34) * 0.42 - 0.2);
+      x.rotation.set(0, 0, bat * s);
+    }
+
     // Paupières : clignement, ou yeux fermés pendant un câlin
     if ((this.clin -= dt) < -0.16) this.clin = Math.random() < 0.2 ? 0.12 : hasard(1.8, 5);
     const ferme = Math.max(this.clin < 0 ? Math.sin((-this.clin / 0.16) * Math.PI) : 0, calin, ebroue * 0.8);

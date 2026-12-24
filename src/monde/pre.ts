@@ -71,6 +71,8 @@ export function planter(groupe: THREE.Group, g: THREE.BufferGeometry, mat: THREE
 export interface Decor {
   groupe: THREE.Group;
   soleil: THREE.DirectionalLight;
+  /** Plateau tournant sous le cheval : la vue ne bouge plus, c'est lui qui tourne. */
+  plateau?: THREE.Object3D;
   avancer(t: number): void;
   /** Quantité d'herbe et de fleurs, de 0 à 1 (baisse si la tablette rame). */
   densite(d: number): void;

@@ -1,9 +1,12 @@
 // Assemble le cheval 3D : maillage, squelette, couleurs, yeux et petits détails.
 
 import * as THREE from 'three';
+import { accessoire, type IdAccessoire } from '../data/accessoires';
 import { criniere, robe, type Apparence, type Robe, type Silhouette } from '../data/robes';
 import { anatomie, type Anatomie } from './anatomie';
 import { ajouter, distance, gradient, poser, type V3 } from './forme';
+import { etoffe, formeMarque, formes, formesAiles, jeter } from './accessoires';
+import { matiere } from './matiere';
 import { FINESSE, lire } from './mouler';
 import urlCheval from './moules/cheval.bin?url';
 import urlPoney from './moules/poney.bin?url';
@@ -51,21 +54,6 @@ export async function chargerMoules() {
   );
 }
 
-/** Matériau doux, avec un léger lisere clair sur les bords (effet velours). */
-export function matiere(options: THREE.MeshStandardMaterialParameters, lisere = 0.28) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, ...options });
-  m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `float bord = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);
-       outgoingLight += bord * ${lisere.toFixed(2)} * (diffuseColor.rgb * 0.6 + vec3(0.32, 0.34, 0.4));
-       #include <opaque_fragment>`,
-    );
-  };
-  m.customProgramCacheKey = () => 'velours' + lisere;
-  return m;
-}
-
 const lisse = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -75,12 +63,13 @@ const ecart = (p: V3, q: V3) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]
 /** Petit bruit régulier, pour que les bords des taches ne soient pas trop parfaits. */
 const ondule = (p: V3) => Math.sin(p[0] * 17 + p[1] * 11) * 0.5 + Math.sin(p[2] * 15 - p[1] * 13 + 1.7) * 0.5;
 
-function peindreCorps(a: Anatomie, r: Robe, g: THREE.BufferGeometry): Float32Array {
+function peindreCorps(a: Anatomie, r: Robe, balzanes: boolean, g: THREE.BufferGeometry): Float32Array {
   const C = (h: string) => new THREE.Color(h);
   const base = C(r.corps), pattes = C(r.pattes), museau = C(r.museau), ventre = C(r.ventre);
-  const tache = C(r.tache ?? r.corps), rose = C('#f2a59b'), sabot = C(r.motif === 'pie' ? '#c8a68c' : '#54443f');
+  const tache = C(r.tache ?? r.corps), rose = C('#f2a59b'), sabot = C(r.motif === 'pie' || balzanes ? '#c8a68c' : '#54443f');
   const joue = C('#ff8d86');
   const rougeur = 0.12 + 0.36 * base.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l;
+  const chaussette = C(r.motif === 'pie' ? r.tache! : '#fffaf2'), hautBalzane = 0.17 + 0.13 * a.jambe;
   const pos = g.attributes.position.array, nor = g.attributes.normal.array;
   const ombre = g.userData.ombre as Uint8Array;
   const col = new Float32Array(pos.length);
@@ -120,6 +109,7 @@ function peindreCorps(a: Anatomie, r: Robe, g: THREE.BufferGeometry): Float32Arr
       if (r.motif === 'appaloosa') c.lerp(clair > 0.5 ? base : tache, dans * (clair > 0.5 ? 1 : lisse(0.4, 0.0, p[2])));
       else c.lerp(tache, dans * 0.7);
     }
+    if (balzanes) c.lerp(chaussette, lisse(hautBalzane + 0.012, hautBalzane - 0.012, p[1] + ondule(p) * 0.014));
     c.lerp(museau, lisse(0.2 * t, 0.1 * t, ecart(p, boutNez)));
     c.lerp(joue, rougeur * lisse(0.075 * t, 0.015 * t, ecart([Math.abs(p[0]), p[1], p[2]], pointJoue)));
     for (const q of creux) c.lerp(rose, lisse(0.016, 0.002, distance(q, ...p)) * 0.9);
@@ -174,8 +164,15 @@ export interface Cheval {
   groupe: THREE.Group;
   os: Record<string, THREE.Bone>;
   paupieres: THREE.Object3D[];
+  /** Les ailes, si le cheval en porte. */
+  ailes: THREE.Object3D[];
   anatomie: Anatomie;
-  habiller(robeId: string, criniereId: string): void;
+  /** Robe, crinière et marques. */
+  habiller(a: Apparence): void;
+  /** Accessoires et leur couleur. */
+  equiper(a: Apparence): void;
+  /** Enlève ou remet ce qui couvre le dos, pour pouvoir le brosser. */
+  montrerDos(visible: boolean): void;
   /** Couvre le côté visible de poussière. `quantite` de 0 à 1. */
   salir(quantite: number): void;
   /** Brosse autour d'un point (repère du cheval). Renvoie la poussière enlevée. */
@@ -341,22 +338,67 @@ export function construireCheval(apparence: Apparence): Cheval {
     return null;
   };
 
-  const habiller = (robeId: string, criniereId: string) => {
-    const r = robe(robeId);
-    propre = peindreCorps(a, r, m.corps);
+  // Marques de la tête et accessoires : des formes qui suivent les mêmes os que la peau
+  const suivre = (g: THREE.BufferGeometry, materiau: THREE.Material, ombre = true) => {
+    const s = new THREE.SkinnedMesh(g, materiau);
+    s.bind(squelette, new THREE.Matrix4());
+    s.castShadow = ombre;
+    s.receiveShadow = true;
+    s.frustumCulled = false;
+    groupe.add(s);
+    return s;
+  };
+  const couleurMarque = mat({ roughness: 0.8 });
+  const marques = (['etoile', 'liste'] as const).map((id) => ({ id, m: suivre(formeMarque(id, a), couleurMarque, false) }));
+
+  const habiller = (apparence: Apparence) => {
+    const r = robe(apparence.robe);
+    propre = peindreCorps(a, r, apparence.marques.includes('balzanes'), m.corps);
     // Terre foncée sur les chevaux clairs, poussière claire sur les chevaux foncés
     terre = new THREE.Color(new THREE.Color(r.corps).getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace).l > 0.42 ? '#6b4f39' : '#c4ae90');
     corps.geometry.setAttribute('color', new THREE.BufferAttribute(propre.slice(), 3));
     if (depart) peindrePoussiere();
-    crins.geometry.setAttribute('color', new THREE.BufferAttribute(peindreCrins(m, criniereId), 3));
+    crins.geometry.setAttribute('color', new THREE.BufferAttribute(peindreCrins(m, apparence.criniere), 3));
     peauPaupiere.color.set(r.motif === 'pie' ? r.tache! : r.corps).multiplyScalar(0.92);
+    // Sur un cheval déjà blanc, la marque est foncée : sinon, on ne la verrait pas
+    couleurMarque.color.set(r.motif === 'pie' ? r.tache! : r.id === 'gris' ? '#98959f' : '#fffaf2');
+    for (const x of marques) x.m.visible = apparence.marques.includes(x.id);
   };
-  habiller(apparence.robe, apparence.criniere);
+
+  let tenue: { m: THREE.Mesh; dos: boolean }[] = [], dosVisible = true;
+  const ailes: THREE.Object3D[] = [];
+  const equiper = (apparence: Apparence) => {
+    tenue.forEach((x) => jeter(x.m));
+    ailes.splice(0).forEach((x) => x.removeFromParent());
+    tenue = apparence.accessoires.flatMap((id) => {
+      const dos = ['dos', 'ailes'].includes(accessoire(id)?.place ?? '');
+      if (id === 'ailes')
+        return formesAiles(a).map(({ forme, epaule, cote }) => {
+          const pivot = new THREE.Group(), x = new THREE.Mesh(forme, etoffe('couleurs', ''));
+          x.castShadow = true;
+          pivot.position.set(...ajouter(epaule, a.os[0].pivot, -1));
+          pivot.userData.cote = cote;
+          pivot.add(x);
+          os.corps.add(pivot);
+          ailes.push(pivot);
+          return { m: x, dos };
+        });
+      return formes(id as Exclude<IdAccessoire, 'ailes'>, a).map((x) => ({ m: suivre(x.forme, etoffe(x.etoffe, apparence.teinte)) as THREE.Mesh, dos }));
+    });
+    montrerDos(dosVisible);
+  };
+  const montrerDos = (v: boolean) => {
+    dosVisible = v;
+    for (const x of tenue) if (x.dos) x.m.visible = v;
+  };
+  habiller(apparence);
+  equiper(apparence);
 
   return {
-    groupe, os, paupieres, anatomie: a, habiller, salir, brosser, viser,
+    groupe, os, paupieres, ailes, anatomie: a, habiller, equiper, montrerDos, salir, brosser, viser,
     salete: () => (depart ? total() / depart : 0),
     liberer() {
+      tenue.forEach((x) => jeter(x.m));
       groupe.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       mats.forEach((x) => x.dispose());
       squelette.dispose();

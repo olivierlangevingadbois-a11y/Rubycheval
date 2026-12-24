@@ -47,7 +47,7 @@ describe('amitié', () => {
 describe('sauvegarde', () => {
   it('se relit telle quelle', () => {
     const p = nouvellePartie();
-    Object.assign(p.chevaux[0], { silhouette: 'poney', robe: 'pie', criniere: 'arc-en-ciel', amitie: 31 });
+    Object.assign(p.chevaux[0], { nom: 'Lune', silhouette: 'poney', robe: 'pie', criniere: 'arc-en-ciel', marques: ['balzanes', 'liste'], accessoires: ['selle', 'ailes'], teinte: 'bleu', amitie: 31 });
     expect(lirePartie(JSON.stringify(p))).toEqual(p);
   });
   it('repart sur un cheval valide si elle est vide ou abîmée', () => {

@@ -3,23 +3,30 @@ import './ui/style.css';
 import { activerSon, ebrouement, hennissement, note, reussite } from './audio/bruitages';
 import { auHasard, dire } from './audio/voix';
 import { Animateur } from './cheval/animer';
+import { photographierAccessoire } from './cheval/accessoires';
+import { anatomie } from './cheval/anatomie';
 import { chargerMoules, construireCheval, type Cheval } from './cheval/construire';
-import { robe, ROBES, type Silhouette } from './data/robes';
+import { accessoire, type IdAccessoire } from './data/accessoires';
+import { robe, ROBES, type Apparence, type Silhouette } from './data/robes';
 import { niveau, POINTS } from './model/amitie';
 import { Envies, SOINS, type Soin } from './model/envies';
 import { charger, sauver } from './model/sauvegarde';
 import { Particules } from './monde/particules';
 import { construirePre } from './monde/pre';
+import { construireSellerie } from './monde/sellerie';
 import { construireStalle } from './monde/stalle';
 import { Qualite } from './qualite';
 import { photographierObjets, type NomObjet } from './soins/objets';
 import { Soins } from './soins/soins';
-import { installerPanneau, type Portraits } from './ui/panneau';
+import { creerStudio } from './studio';
+import { Panneau } from './ui/panneau';
 import { battreCoeur, installerOutils, montrerAmitie, montrerEnvie } from './ui/stalle';
+import { themesLook, themesSellerie, type Changement, type Portraits } from './ui/themes';
 import { Vue } from './vue';
 
 // Options de vérification : ?q=0 (qualité fixe), ?robe=…&criniere=…&silhouette=…&angle=…&zoom=…,
 // ?photos=0 (boutons sans image), ?envie=carotte (première envie), ?avance=5 (secondes d'animation),
+// ?lieu=stalle|pre|sellerie, ?nom=…, ?marques=liste,balzanes, ?porte=selle,bonnet&teinte=bleu,
 // ?rapide (rattrape le temps perdu quand l'ordinateur de vérification est lent)
 const options = new URLSearchParams(location.search);
 const partie = charger();
@@ -27,6 +34,10 @@ const ami = partie.chevaux.find((c) => c.id === partie.actif)!;
 if (options.has('robe')) ami.robe = robe(options.get('robe')!).id;
 if (options.has('criniere')) ami.criniere = options.get('criniere')!;
 if (options.has('silhouette')) ami.silhouette = options.get('silhouette') as Silhouette;
+if (options.has('nom')) ami.nom = options.get('nom')!;
+if (options.has('teinte')) ami.teinte = options.get('teinte')!;
+if (options.has('marques')) ami.marques = options.get('marques')!.split(',');
+if (options.has('porte')) ami.accessoires = options.get('porte')!.split(',').filter(accessoire);
 
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('scene') as HTMLCanvasElement;
@@ -35,7 +46,7 @@ rendu.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 const vue = new Vue(camera);
-const decors = { pre: construirePre(scene), stalle: construireStalle(scene) };
+const decors = { pre: construirePre(scene), stalle: construireStalle(scene), sellerie: construireSellerie(scene) };
 type Lieu = keyof typeof decors;
 let lieu: Lieu = 'pre';
 const particules = new Particules(scene);
@@ -61,9 +72,9 @@ function photographier(): Portraits {
   rendu.setPixelRatio(1);
   rendu.setSize(T, T, false);
   const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 80);
-  const prendre = (c: Cheval, vise: THREE.Vector3, distance: number) => {
-    new Animateur(c).avancer(0.01, new THREE.Vector3(3, 1.5, 3));
-    cam.position.copy(vise).add(new THREE.Vector3(0.8, 0.16, 0.62).normalize().multiplyScalar(distance));
+  const prendre = (c: Cheval, vise: THREE.Vector3, distance: number, cote = 0.8) => {
+    new Animateur(c).avancer(0.01, new THREE.Vector3(3 * cote, 1.5, 3));
+    cam.position.copy(vise).add(new THREE.Vector3(cote, 0.16, 0.62).normalize().multiplyScalar(distance));
     cam.lookAt(vise);
     scene.add(c.groupe);
     rendu.render(scene, cam);
@@ -72,17 +83,25 @@ function photographier(): Portraits {
   };
   const robes: Portraits['robes'] = {};
   const silhouettes = {} as Portraits['silhouettes'];
+  const marques: Portraits['marques'] = {};
+  const nu = { marques: [], accessoires: [], teinte: 'rose' };
   for (const s of ['poney', 'cheval'] as const) {
-    const c = construireCheval({ silhouette: s, robe: s === 'poney' ? 'palomino' : 'bai', criniere: s === 'poney' ? 'blanc' : 'noir' });
+    const look: Apparence = { ...nu, silhouette: s, robe: s === 'poney' ? 'palomino' : 'bai', criniere: s === 'poney' ? 'blanc' : 'noir' };
+    const c = construireCheval(look), a = c.anatomie;
     silhouettes[s] = prendre(c, new THREE.Vector3(0, 0.86, 0.12), 5.4);
-    if (s === 'cheval')
+    if (s === 'cheval') {
       for (const r of ROBES) {
-        c.habiller(r.id, r.criniere);
-        robes[r.id] = prendre(c, new THREE.Vector3(0, c.anatomie.crane[1] - 0.06, c.anatomie.crane[2] - 0.02), 2.35);
+        c.habiller({ ...look, robe: r.id, criniere: r.criniere });
+        robes[r.id] = prendre(c, new THREE.Vector3(0, a.crane[1] - 0.06, a.crane[2] - 0.02), 2.35);
       }
+      for (const m of ['etoile', 'liste', 'balzanes']) {
+        c.habiller({ ...look, marques: [m] });
+        marques[m] = m === 'balzanes' ? prendre(c, new THREE.Vector3(0, 0.34, 0.1), 2.9) : prendre(c, new THREE.Vector3(0, a.crane[1] - 0.06, a.crane[2] + 0.1), 2.1, 0.12);
+      }
+    }
     c.liberer();
   }
-  return { robes, silhouettes };
+  return { robes, silhouettes, marques };
 }
 
 // --- Les lieux ---------------------------------------------------------------
@@ -101,7 +120,7 @@ function allerA(l: Lieu, ensuite?: () => void) {
   setTimeout(() => {
     soins.vider();
     montrerLieu(l);
-    Object.assign(vue, { angle: options.has('angle') ? Number(options.get('angle')) : l === 'stalle' ? 0.82 : 0.95, haut: 0.17, vitesse: 0 });
+    Object.assign(vue, { angle: options.has('angle') ? Number(options.get('angle')) : l === 'stalle' ? 0.82 : 0.95, haut: 0.17, vitesse: 0, pres: 0, presVoulu: 0, cible: null });
     voile.classList.remove('ferme');
     ensuite?.();
   }, 300);
@@ -173,6 +192,7 @@ function nouvelleEnvie() {
   }
 }
 
+const tete = new THREE.Vector3();
 const auDessus = new THREE.Vector3();
 function placerBulle() {
   const a = cheval.anatomie;
@@ -262,8 +282,72 @@ addEventListener('pointerdown', (e) => {
   }
 });
 
+// --- Choisir le look et les accessoires ------------------------------------------
+const panneau = new Panneau((t) => {
+  if (lieu === 'stalle' || options.has('angle')) return;
+  Object.assign(vue, { cible: t.angle, vitesse: 0, presVoulu: t.pres });
+});
+let portraits: Portraits;
+const studio = creerStudio(rendu);
+const photosAccessoires = new Map<string, string>();
+function photoAccessoire(id: IdAccessoire) {
+  if (options.get('photos') === '0') return '';
+  const cle = accessoire(id)!.teinte ? `${id}/${ami.teinte}` : id;
+  if (!photosAccessoires.has(cle)) photosAccessoires.set(cle, photographierAccessoire(studio, id, ami.teinte, anatomie('cheval')));
+  return photosAccessoires.get(cle)!;
+}
+
+function afficherNom() {
+  $('plaque').textContent = ami.nom;
+  $('plaque').hidden = !ami.nom;
+}
+
+/** Des étoiles autour du cheval, où qu'il soit tourné. */
+const eclat = new THREE.Vector3();
+function etinceler(ouSurLeCheval: [number, number, number], n: number) {
+  cheval.groupe.updateMatrixWorld();
+  particules.lancer('etoile', cheval.groupe.localToWorld(eclat.set(...ouSurLeCheval)), n);
+}
+
+function changer(quoi: Changement, id?: string) {
+  const a = cheval.anatomie;
+  if (quoi === 'silhouette') installerCheval();
+  else if (quoi === 'couleurs') cheval.habiller(ami);
+  else if (quoi !== 'nom') cheval.equiper(ami);
+  sauver(partie);
+  afficherNom();
+  if (quoi === 'nom') {
+    vie.reagir('hennir');
+    hennissement(ton());
+  } else if (quoi !== 'tenue') return quoi === 'teinte' ? etinceler([0.3, a.yCorps + 0.2, 0.2], 8) : void vie.reagir('ebrouer');
+  if (!id || !ami.accessoires.includes(id)) return;
+  const { place, voix } = accessoire(id)!;
+  dire(voix);
+  etinceler(place === 'dos' ? [0.35, a.yCorps + 0.2, 0] : place === 'crins' ? [0.2, a.yCorps + 0.35, 0.5] : place === 'ailes' ? [0, a.yCorps + 0.7, -0.1] : [0.1, a.crane[1] + 0.15, a.crane[2]], 14);
+  if (place === 'ailes' || place === 'corne') {
+    vie.reagir('joie');
+    reussite(false);
+  }
+}
+
+/** Première partie : on crée le cheval pas à pas. S'il existe déjà, il ne lui manque que son nom. */
+function creer() {
+  const themes = themesLook(ami, portraits, changer, panneau);
+  panneau.montrer(themes, () => {
+    sauver(partie);
+    dire('cre-07');
+    reussite(true);
+    vie.reagir('joie');
+    Object.assign(vue, { presVoulu: 0 });
+    etinceler([0, cheval.anatomie.hauteur, 0.6], 22);
+    $('ui').dataset.lieu = '';
+    setTimeout(() => allerA('stalle', () => dire('cre-08')), 2600);
+  }, ami.amitie > 0 ? themes.length - 1 : 0);
+}
+
 const versStalle = () => {
-  if (lieu === 'stalle') return;
+  if (panneau.guide) return panneau.avancer(-1);
+  if (lieu === 'stalle' || !ami.nom) return;
   note(0);
   allerA('stalle', () => dire('acc-04'));
 };
@@ -271,7 +355,15 @@ $('maison').onclick = versStalle;
 addEventListener('retour', () => $('accueil').classList.contains('parti') && versStalle()); // bouton « retour » de la tablette
 $('look').onclick = () => {
   note(2);
+  panneau.montrer(themesLook(ami, portraits, changer, panneau), null, 1);
   allerA('pre', () => dire('cre-03'));
+};
+$('sellerie').onclick = () => {
+  note(3);
+  allerA('sellerie', () => {
+    panneau.montrer(themesSellerie(ami, photoAccessoire, changer));
+    dire('sel-01');
+  });
 };
 $('bulle').onclick = () => envies.actuelle && dire(DEMANDE[envies.actuelle]);
 
@@ -281,8 +373,8 @@ async function demarrer() {
   await chargerMoules();
   montrerLieu('pre');
   const sansPhotos = options.get('photos') === '0';
-  const portraits = sansPhotos ? { robes: {}, silhouettes: { poney: '', cheval: '' } } : photographier();
-  photosObjets = photographierObjets(rendu);
+  portraits = sansPhotos ? { robes: {}, silhouettes: { poney: '', cheval: '' }, marques: {} } : photographier();
+  photosObjets = photographierObjets(studio);
   installerCheval();
   for (let i = 0; i < Number(options.get('avance') ?? 0) * 20; i++) vie.avancer(0.05, new THREE.Vector3(3, 1.4, 3));
 
@@ -308,22 +400,14 @@ async function demarrer() {
   if (options.has('angle')) vue.angle = Number(options.get('angle'));
   if (options.has('zoom')) vue.zoom = vue.zoomVoulu = Number(options.get('zoom'));
 
-  // On dessine la stalle une fois d'avance, pour que l'arrivée soit fluide
-  montrerLieu('stalle');
-  vue.placer(cheval.anatomie.hauteur);
-  rendu.render(scene, camera);
+  // On dessine les autres lieux une fois d'avance, pour que l'arrivée soit fluide
+  vue.placer(cheval.anatomie.hauteur, tete);
+  for (const l of ['stalle', 'sellerie'] as const) {
+    montrerLieu(l);
+    rendu.render(scene, camera);
+  }
   montrerLieu('pre');
 
-  installerPanneau(ami, portraits, (theme) => {
-    if (theme === 'silhouette') installerCheval();
-    else {
-      // Une nouvelle robe arrive avec la crinière qui va avec, sauf si Ruby a choisi une couleur vive
-      if (theme === 'robe' && !['rose', 'violet', 'bleu', 'arc-en-ciel'].includes(ami.criniere)) ami.criniere = robe(ami.robe).criniere;
-      cheval.habiller(ami.robe, ami.criniere);
-    }
-    sauver(partie);
-    vie.reagir('ebrouer');
-  });
   allumer = installerOutils(photosObjets, soins);
   montrerAmitie(ami.amitie);
 
@@ -334,7 +418,12 @@ async function demarrer() {
     avant = t;
     const dt = Math.min(options.has('rapide') ? 0.3 : 0.05, reel);
     qualite.image(reel);
-    vue.avancer(dt, cheval.anatomie.hauteur, decors[lieu]);
+    const { crane, echelle, hauteur } = cheval.anatomie, { plateau } = decors[lieu];
+    vue.avancer(dt, hauteur, tete.set(0, crane[1], crane[2]).multiplyScalar(echelle), decors[lieu]);
+    cheval.groupe.rotation.y = plateau ? -vue.angle : 0;
+    plateau?.rotation.set(0, -vue.angle, 0);
+    // On enlève la selle, la couverture ou les ailes le temps du brossage
+    cheval.montrerDos(lieu !== 'stalle' || (soins.objet !== 'brosse' && envies.actuelle !== 'brosse'));
     soins.avancer(dt);
     vie.avancer(dt, camera.position);
     particules.avancer(dt);
@@ -358,11 +447,19 @@ async function demarrer() {
     accueil.disabled = true;
     if (!options.has('zoom')) vue.zoomVoulu = 1;
     accueil.classList.add('parti');
-    allerA(options.get('lieu') === 'pre' ? 'pre' : 'stalle', () => {
+    // Sans nom, le cheval n'est pas fini de créer : on commence par là, dans le pré
+    const nouveau = !ami.nom;
+    const ou = nouveau ? 'pre' : ((options.get('lieu') ?? 'stalle') as Lieu);
+    allerA(ou, () => {
+      if (nouveau) creer();
+      else if (ou === 'pre') $('look').click();
+      else if (ou === 'sellerie') $('sellerie').click();
+      afficherNom();
       $('ui').hidden = false;
       vie.reagir('hennir');
       hennissement(ton());
       dire('acc-01');
+      if (nouveau) setTimeout(() => panneau.guide && dire(ami.amitie > 0 ? 'cre-06' : 'cre-01'), 2200);
     });
   };
 }

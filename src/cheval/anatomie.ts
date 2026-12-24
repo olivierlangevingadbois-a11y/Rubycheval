@@ -37,6 +37,8 @@ export interface Anatomie {
   /** Devant les lèvres, dans le repère de l'os de la tête. */
   bouche: V3;
   hauteur: number;
+  /** Où accrocher rubans et fleurs dans la crinière (à la surface de la peau). */
+  attaches: { p: V3; cote: number }[];
 }
 
 const PROPORTIONS: Record<Silhouette, { jambe: number; corps: number; cou: number; tete: number; echelle: number }> = {
@@ -142,17 +144,18 @@ export function anatomie(silhouette: Silhouette): Anatomie {
   );
 
   const champ = fondre(corps, true);
-  const crins = [...criniere(champ, cou0, cou1, cou2, crane, t), ...queue(q)];
+  const attaches: Anatomie['attaches'] = [];
+  const crins = [...criniere(champ, cou0, cou1, cou2, crane, t, attaches), ...queue(q)];
   const oeil = poser(champ, ajouter(crane, [0.14, 0.032, 0.14], t), -0.036 * t);
 
   return {
-    os, corps, crins, zones, champ, t, bouche: ajouter(ajouter(museau, [0, -0.055, 0.15], t), cou2, -1), yCorps: Y, jambe: j, echelle, crane, museau, oeil,
+    os, corps, crins, zones, attaches, champ, t, bouche: ajouter(ajouter(museau, [0, -0.055, 0.15], t), cou2, -1), yCorps: Y, jambe: j, echelle, crane, museau, oeil,
     hauteur: (crane[1] + 0.3 * t) * echelle,
   };
 }
 
 /** Grosses mèches le long du cou, qui retombent des deux côtés, plus un toupet. */
-function criniere(champ: Champ, cou0: V3, cou1: V3, cou2: V3, crane: V3, t: number) {
+function criniere(champ: Champ, cou0: V3, cou1: V3, cou2: V3, crane: V3, t: number, attaches: Anatomie['attaches']) {
   const m: (Piece & { t: number })[] = [];
   // Ligne du dessus : du garrot jusqu'au front
   const ligne: V3[] = [
@@ -181,6 +184,7 @@ function criniere(champ: Champ, cou0: V3, cou1: V3, cou2: V3, crane: V3, t: numb
       const p2 = pousse(ajouter(p1, [0.075 * cote * l, -0.1 * l, -0.006]), 0.026);
       const p3 = pousse(ajouter(p2, [0.03 * cote, -0.115 * l, 0.012]), 0.03);
       const p4 = pousse(ajouter(p3, [0.022 * cote, -0.06 * l, 0.034]), 0.036);
+      attaches.push({ p: p2, cote });
       m.push({ os, a: p0, b: p1, ra: 0.056 * g, rb: 0.058 * g, k: 0.012, t: u });
       m.push({ os, a: p1, b: p2, ra: 0.058 * g, rb: 0.054 * g, k: 0.012, t: u });
       m.push({ os, a: p2, b: p3, ra: 0.054 * g, rb: 0.036 * g, k: 0.012, t: u });

@@ -48,10 +48,25 @@ export const CRINIERES: CouleurCriniere[] = [
   { id: 'arc-en-ciel', nom: 'Arc-en-ciel', voix: 'col-08', teintes: ['#f4697b', '#fba352', '#fbdc5c', '#74cf7a', '#5fb0ee', '#a57be0'] },
 ];
 
+/** Marques blanches. L'étoile et la liste se remplacent ; les balzanes s'ajoutent. */
+export const MARQUES = [
+  { id: 'etoile', nom: 'Étoile sur le front' },
+  { id: 'liste', nom: 'Liste sur le nez' },
+  { id: 'balzanes', nom: 'Chaussettes blanches' },
+] as const;
+export function basculerMarque(marques: string[], id: string): string[] {
+  if (marques.includes(id)) return marques.filter((m) => m !== id);
+  return [...marques.filter((m) => (m === 'balzanes') !== (id === 'balzanes')), id];
+}
+
 export interface Apparence {
   silhouette: Silhouette;
   robe: string;
   criniere: string;
+  marques: string[];
+  accessoires: string[];
+  /** Couleur des accessoires. */
+  teinte: string;
 }
 
 export const robe = (id: string) => ROBES.find((r) => r.id === id) ?? ROBES[0];
