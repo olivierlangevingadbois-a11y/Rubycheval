@@ -1,0 +1,130 @@
+@font-face {
+  font-family: Andika;
+  font-weight: 700;
+  src: url('@fontsource/andika/files/andika-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+  --brun: #5b3524;
+  --creme: #fff8ea;
+  --rose: #f2668b;
+  --cote: clamp(64px, 13.5vmin, 116px);
+}
+
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #8fd0f5;
+  font: 700 20px/1.2 Andika, 'Trebuchet MS', sans-serif;
+  color: var(--brun);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+[hidden] { display: none !important; }
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+button {
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
+
+/* Accueil */
+#accueil {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5vmin 0 6vmin;
+  transition: opacity 0.4s;
+}
+#accueil.parti { opacity: 0; pointer-events: none; }
+#titre {
+  font-size: clamp(44px, 13vmin, 120px);
+  line-height: 1;
+  color: #fff;
+  /* Contour fait d'ombres : reste arrondi, même sur les anciens WebView */
+  text-shadow: 0.07em 0 var(--brun), 0.05em 0.05em var(--brun), 0 0.07em var(--brun), -0.05em 0.05em var(--brun),
+    -0.07em 0 var(--brun), -0.05em -0.05em var(--brun), 0 -0.07em var(--brun), 0.05em -0.05em var(--brun),
+    0 0.12em var(--brun), 0.05em 0.1em var(--brun), -0.05em 0.1em var(--brun);
+}
+#jouer {
+  width: clamp(104px, 24vmin, 200px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--rose);
+  border: 1.3vmin solid var(--creme);
+  box-shadow: 0 1.4vmin 0 rgb(91 53 36 / 0.35);
+}
+#jouer path { fill: var(--creme); stroke: var(--creme); stroke-width: 9; stroke-linejoin: round; }
+#accueil:disabled #jouer { filter: saturate(0.25); }
+#accueil:not(:disabled) #jouer { animation: battre 1.5s ease-in-out infinite; }
+@keyframes battre { 50% { transform: scale(1.07); } }
+
+/* Boutons du jeu */
+#themes {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  top: calc(50% - var(--cote) * 0.62);
+  transform: translateY(-50%);
+  display: grid;
+  gap: 16px;
+}
+#choix {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: safe center;
+  gap: 14px;
+  padding: 14px 20px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+#themes button, #choix button {
+  flex: none;
+  width: var(--cote);
+  height: var(--cote);
+  border-radius: 50%;
+  background: var(--creme) center / cover;
+  border: 5px solid var(--creme);
+  box-shadow: 0 5px 0 rgb(91 53 36 / 0.32);
+  transition: transform 0.15s;
+  overflow: hidden;
+}
+#themes button { border-radius: 30%; }
+#themes svg { width: 78%; height: 78%; display: block; margin: auto; }
+#choix button:active, #themes button:active { transform: translateY(4px) scale(0.95); }
+#choix button[aria-pressed='true'], #themes button[aria-pressed='true'] { border-color: var(--rose); transform: scale(1.1); }
+
+#mesures {
+  position: fixed;
+  right: 12px;
+  top: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 0.7);
+  color: #fff;
+  font-size: 15px;
+  white-space: pre;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #accueil:not(:disabled) #jouer { animation: none; }
+}

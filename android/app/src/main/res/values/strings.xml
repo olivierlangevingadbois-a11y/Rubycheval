@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rubycheval</string>
+    <string name="title_activity_main">Rubycheval</string>
+    <string name="package_name">ca.rubycheval.jeu</string>
+    <string name="custom_url_scheme">ca.rubycheval.jeu</string>
+</resources>

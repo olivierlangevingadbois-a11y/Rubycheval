@@ -1,0 +1,54 @@
+# Fabrique l'application Android et la dépose dans la « Release » nommée « essai ».
+name: Application Android
+
+on:
+  push:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm test
+      - run: npm run android
+      # Même clé de signature d'une fois à l'autre, pour installer les mises à jour
+      # par-dessus. À remplacer par une clé fixe avant la première sauvegarde (phase 2).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: cle-de-signature-essai
+      - name: Fabriquer l'APK
+        working-directory: android
+        env:
+          NUMERO_VERSION: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --console=plain
+          cp app/build/outputs/apk/debug/app-debug.apk ../rubycheval.apk
+          ls -lh ../rubycheval.apk
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view essai >/dev/null 2>&1 || gh release create essai --prerelease --target "$GITHUB_SHA" \
+            --title "Version d'essai" --notes "Dernière version d'essai du jeu, pour tablette Android ou Fire."
+          gh release upload essai rubycheval.apk --clobber

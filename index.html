@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>Rubycheval</title>
+    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. On caresse un cheval aux formes de jouet dans un pré fleuri, on tourne autour de lui et on choisit sa robe, sa crinière et sa taille avec de gros boutons illustrés." />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Un cheval dans un pré fleuri"></canvas>
+    <div id="ui" hidden>
+      <nav id="themes" aria-label="Quoi changer"></nav>
+      <div id="choix" role="group" aria-label="Choix"></div>
+    </div>
+    <button id="accueil" aria-label="Jouer" disabled>
+      <span id="titre">Rubycheval</span>
+      <span id="jouer"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 24 L78 50 L36 76 Z" /></svg></span>
+    </button>
+    <output id="mesures" hidden></output>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

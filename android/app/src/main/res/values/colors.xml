@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ciel">#8FD0F5</color>
+    <color name="colorPrimary">#8FD0F5</color>
+    <color name="colorPrimaryDark">#5B3524</color>
+    <color name="colorAccent">#F2668B</color>
+</resources>

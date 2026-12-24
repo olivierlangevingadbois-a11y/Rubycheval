@@ -1,0 +1,6 @@
+node_modules/
+dist/
+dist-apercu/
+*.apk
+*.keystore
+*.jks

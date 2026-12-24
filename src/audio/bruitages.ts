@@ -1,0 +1,134 @@
+// Bruitages fabriqués par le code : aucun fichier à charger.
+
+let ctx: AudioContext | null = null;
+let sortie: GainNode;
+
+/** À appeler lors d'un toucher : les tablettes bloquent le son avant. */
+export function activerSon() {
+  if (!ctx) {
+    ctx = new AudioContext();
+    sortie = ctx.createGain();
+    sortie.gain.value = 0.6;
+    const limite = ctx.createDynamicsCompressor();
+    sortie.connect(limite).connect(ctx.destination);
+  }
+  if (ctx.state !== 'running') void ctx.resume();
+}
+
+/** Coupe le son quand le jeu passe à l'arrière-plan. */
+document.addEventListener('visibilitychange', () => {
+  if (ctx) void (document.hidden ? ctx.suspend() : ctx.resume());
+});
+
+let bruitBlanc: AudioBuffer | null = null;
+function souffle(c: BaseAudioContext) {
+  if (!bruitBlanc) {
+    bruitBlanc = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+    const d = bruitBlanc.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const s = c.createBufferSource();
+  s.buffer = bruitBlanc;
+  s.loop = true;
+  return s;
+}
+
+function courbe(p: AudioParam, t: number, points: [number, number][]) {
+  p.setValueAtTime(points[0][1], t + points[0][0]);
+  for (const [d, v] of points.slice(1)) p.linearRampToValueAtTime(v, t + d);
+}
+
+/** Hennissement : une voix qui monte, puis redescend en tremblant. */
+export function hennissement(ton = 1, c: BaseAudioContext | null = ctx, vers: AudioNode = sortie) {
+  if (!c) return;
+  const t = c.currentTime + 0.02, fin = 1.75;
+  const volume = c.createGain();
+  courbe(volume.gain, t, [[0, 0], [0.07, 0.5], [0.3, 0.75], [1.0, 0.55], [1.45, 0.28], [fin, 0]]);
+  volume.connect(vers);
+
+  // Le tremblement typique (environ 12 fois par seconde), qui s'installe peu à peu
+  const tremblement = c.createGain();
+  tremblement.gain.value = 0.7;
+  const lfo = c.createOscillator();
+  courbe(lfo.frequency, t, [[0, 15], [fin, 9.5]]);
+  const lfoVolume = c.createGain(), lfoTon = c.createGain();
+  courbe(lfoVolume.gain, t, [[0, 0.05], [0.35, 0.3], [fin, 0.42]]);
+  courbe(lfoTon.gain, t, [[0, 5], [0.35, 70 * ton], [fin, 38 * ton]]);
+  lfo.connect(lfoVolume).connect(tremblement.gain);
+  lfo.connect(lfoTon);
+  tremblement.connect(volume);
+
+  const sources: (OscillatorNode | AudioBufferSourceNode)[] = [lfo];
+  const melange = c.createGain();
+  for (const [f, g, q] of [[950, 1, 1.6], [1900, 0.7, 2.2], [3200, 0.32, 2.5]]) {
+    const filtre = c.createBiquadFilter();
+    filtre.type = 'bandpass';
+    filtre.frequency.value = f * ton;
+    filtre.Q.value = q;
+    const gain = c.createGain();
+    gain.gain.value = g;
+    melange.connect(filtre).connect(gain).connect(tremblement);
+  }
+  for (const [type, ratio, g] of [['sawtooth', 1, 0.42], ['triangle', 2.003, 0.22]] as const) {
+    const o = c.createOscillator();
+    o.type = type;
+    courbe(o.frequency, t, [[0, 520], [0.14, 930], [0.4, 1010], [0.95, 720], [1.4, 470], [fin, 330]].map(([d, v]) => [d, v * ton * ratio]));
+    lfoTon.connect(o.frequency);
+    const gain = c.createGain();
+    gain.gain.value = g;
+    o.connect(gain).connect(melange);
+    sources.push(o);
+  }
+  const air = souffle(c);
+  const gAir = c.createGain();
+  courbe(gAir.gain, t, [[0, 0.1], [0.6, 0.1], [fin, 0.24]]);
+  air.connect(gAir).connect(melange);
+  sources.push(air);
+  for (const s of sources) {
+    s.start(t);
+    s.stop(t + fin + 0.05);
+  }
+}
+
+/** « Prrrr » : le cheval s'ébroue. `douceur` plus grand = petit soupir content. */
+export function ebrouement(douceur = 0, c: BaseAudioContext | null = ctx, vers: AudioNode = sortie) {
+  if (!c) return;
+  const t = c.currentTime + 0.02, fin = 1.0;
+  const s = souffle(c);
+  const filtre = c.createBiquadFilter();
+  filtre.type = 'lowpass';
+  courbe(filtre.frequency, t, [[0, 700], [0.12, 1900 - douceur * 900], [fin, 420]]);
+  const levres = c.createGain();
+  levres.gain.value = 0.5;
+  const lfo = c.createOscillator();
+  lfo.type = 'square';
+  courbe(lfo.frequency, t, [[0, 30], [fin, 17]]);
+  const prof = c.createGain();
+  prof.gain.value = 0.45;
+  lfo.connect(prof).connect(levres.gain);
+  const volume = c.createGain();
+  courbe(volume.gain, t, [[0, 0], [0.06, 0.9 - douceur * 0.5], [0.55, 0.5 - douceur * 0.25], [fin, 0]]);
+  s.connect(filtre).connect(levres).connect(volume).connect(vers);
+  for (const x of [s, lfo]) {
+    x.start(t);
+    x.stop(t + fin + 0.05);
+  }
+}
+
+/** Petite note de xylophone pour les boutons. */
+export function note(degre = 0, c: BaseAudioContext | null = ctx, vers: AudioNode = sortie) {
+  if (!c) return;
+  const gamme = [0, 2, 4, 7, 9, 12, 14, 16, 19];
+  const f = 523.25 * 2 ** (gamme[degre % gamme.length] / 12);
+  const t = c.currentTime + 0.005;
+  for (const [ratio, g, d] of [[1, 0.32, 0.5], [3.98, 0.08, 0.16]]) {
+    const o = c.createOscillator(), v = c.createGain();
+    o.frequency.value = f * ratio;
+    v.gain.setValueAtTime(0, t);
+    v.gain.linearRampToValueAtTime(g, t + 0.006);
+    v.gain.exponentialRampToValueAtTime(0.0008, t + d);
+    o.connect(v).connect(vers);
+    o.start(t);
+    o.stop(t + d + 0.02);
+  }
+}

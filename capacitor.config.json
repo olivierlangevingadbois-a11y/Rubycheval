@@ -1,0 +1,6 @@
+{
+  "appId": "ca.rubycheval.jeu",
+  "appName": "Rubycheval",
+  "webDir": "dist",
+  "android": { "backgroundColor": "#8fd0f5" }
+}
