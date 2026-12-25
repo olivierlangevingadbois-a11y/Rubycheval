@@ -52,6 +52,8 @@ interface Grain {
 export class Particules {
   private grains: Grain[] = [];
   private libres = new Map<Genre, Grain[]>();
+  /** Plus grand quand la caméra est plus loin (en balade). */
+  echelle = 1;
 
   constructor(private scene: THREE.Scene, private maximum = 26) {}
 
@@ -99,7 +101,7 @@ export class Particules {
       p.v.y -= p.g.poids * dt;
       p.s.position.addScaledVector(p.v, dt);
       const u = Math.max(0, p.vie / p.duree);
-      p.s.scale.setScalar(p.g.taille * Math.sin(Math.min(1, u * 1.8) * (Math.PI / 2)));
+      p.s.scale.setScalar(p.g.taille * this.echelle * Math.sin(Math.min(1, u * 1.8) * (Math.PI / 2)));
       p.s.material.opacity = (p.g.opacite ?? 1) * Math.min(1, u * 3);
       if (p.vie > 0) return true;
       p.s.visible = false;

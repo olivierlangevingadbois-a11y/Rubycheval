@@ -4,4 +4,4 @@ dist-apercu/
 *.apk
 *.keystore
 *.jks
-src/cheval/moules/
+src/*/moules/

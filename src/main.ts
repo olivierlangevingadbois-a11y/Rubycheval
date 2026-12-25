@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import './ui/style.css';
 import { activerSon, ebrouement, hennissement, note, reussite } from './audio/bruitages';
 import { auHasard, dire } from './audio/voix';
+import { Balade } from './balade/balade';
+import { chargerBetes } from './balade/charger';
+import type { Allure } from './balade/trajet';
 import { Animateur } from './cheval/animer';
 import { photographierAccessoire } from './cheval/accessoires';
 import { anatomie } from './cheval/anatomie';
@@ -9,16 +12,17 @@ import { chargerMoules, construireCheval, type Cheval } from './cheval/construir
 import { accessoire, type IdAccessoire } from './data/accessoires';
 import { robe, ROBES, type Apparence, type Silhouette } from './data/robes';
 import { niveau, POINTS } from './model/amitie';
-import { Envies, SOINS, type Soin } from './model/envies';
+import { Envies, ENVIES, type Envie, type Soin } from './model/envies';
 import { charger, sauver } from './model/sauvegarde';
 import { Particules } from './monde/particules';
-import { construirePre } from './monde/pre';
+import { construirePre, type Decor } from './monde/pre';
 import { construireSellerie } from './monde/sellerie';
 import { construireStalle } from './monde/stalle';
-import { Qualite } from './qualite';
+import { NIVEAUX, Qualite } from './qualite';
 import { photographierObjets, type NomObjet } from './soins/objets';
 import { Soins } from './soins/soins';
 import { creerStudio } from './studio';
+import { installerAllures, montrerFers, montrerMain } from './ui/balade';
 import { Panneau } from './ui/panneau';
 import { battreCoeur, installerOutils, montrerAmitie, montrerEnvie } from './ui/stalle';
 import { themesLook, themesSellerie, type Changement, type Portraits } from './ui/themes';
@@ -26,7 +30,7 @@ import { Vue } from './vue';
 
 // Options de vérification : ?q=0 (qualité fixe), ?robe=…&criniere=…&silhouette=…&angle=…&zoom=…,
 // ?photos=0 (boutons sans image), ?envie=carotte (première envie), ?avance=5 (secondes d'animation),
-// ?lieu=stalle|pre|sellerie, ?nom=…, ?marques=liste,balzanes, ?porte=selle,bonnet&teinte=bleu,
+// ?lieu=stalle|pre|sellerie|balade, ?ou=x,z,direction et ?allure=0|1|2 (en balade), ?nom=…, ?marques=liste,balzanes, ?porte=selle,bonnet&teinte=bleu,
 // ?rapide (rattrape le temps perdu quand l'ordinateur de vérification est lent)
 const options = new URLSearchParams(location.search);
 const partie = charger();
@@ -46,8 +50,10 @@ rendu.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 const vue = new Vue(camera);
-const decors = { pre: construirePre(scene), stalle: construireStalle(scene), sellerie: construireSellerie(scene) };
-type Lieu = keyof typeof decors;
+type Lieu = 'pre' | 'stalle' | 'sellerie' | 'balade';
+/** Le pré de la balade s'ajoute au démarrage, une fois les animaux chargés. */
+const decors = { pre: construirePre(scene), stalle: construireStalle(scene), sellerie: construireSellerie(scene) } as Record<Lieu, Decor>;
+let balade: Balade;
 let lieu: Lieu = 'pre';
 const particules = new Particules(scene);
 
@@ -104,6 +110,31 @@ function photographier(): Portraits {
   return { robes, silhouettes, marques };
 }
 
+/** Le cheval de Ruby au pas, au trot et au galop, pour les boutons de la balade. */
+function photographierAllures() {
+  if (options.get('photos') === '0') return [];
+  const pixels = rendu.getPixelRatio(), cam = new THREE.PerspectiveCamera(26, 1, 0.1, 80), { hauteur, echelle } = cheval.anatomie;
+  const modele = new Animateur(cheval), vise = new THREE.Vector3(0, hauteur * 0.5, 0.08);
+  rendu.setPixelRatio(1);
+  rendu.setSize(176, 176, false);
+  montrerLieu('pre');
+  // Fond tout simple : seules les lumières du pré restent
+  const caches = decors.pre.groupe.children.filter((o) => !(o as THREE.Light).isLight);
+  for (const o of caches) o.visible = false;
+  scene.background = new THREE.Color('#a9dcf5');
+  const photos = [[1.25, 0.4], [3, 0.24], [5.6, 0.45]].map(([v, phase]) => {
+    modele.poserAllure(v, phase);
+    cam.position.set(-1.9 - 2.9 * echelle, hauteur * 0.62, 1.1);
+    cam.lookAt(vise);
+    rendu.render(scene, cam);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  });
+  for (const o of caches) o.visible = true;
+  rendu.setPixelRatio(pixels);
+  taille();
+  return photos;
+}
+
 // --- Les lieux ---------------------------------------------------------------
 function montrerLieu(l: Lieu) {
   lieu = l;
@@ -113,17 +144,32 @@ function montrerLieu(l: Lieu) {
   $('ui').dataset.lieu = l;
 }
 
+let reglage = NIVEAUX[0];
+function regler(d: Decor) {
+  d.soleil.castShadow = reglage.ombres;
+  d.densite(reglage.herbe);
+}
+
 function allerA(l: Lieu, ensuite?: () => void) {
   const voile = $('voile');
   if (voile.classList.contains('ferme')) return;
   voile.classList.add('ferme');
   setTimeout(() => {
     soins.vider();
+    if (lieu === 'balade') balade.sortir();
+    if (l === 'balade') allures.photos(photographierAllures());
     montrerLieu(l);
+    taille();
     Object.assign(vue, { angle: options.has('angle') ? Number(options.get('angle')) : l === 'stalle' ? 0.82 : 0.95, haut: 0.17, vitesse: 0, pres: 0, presVoulu: 0, cible: null });
     voile.classList.remove('ferme');
     ensuite?.();
   }, 300);
+}
+
+function taille() {
+  if (lieu === 'balade') balade.taille();
+  else vue.taille();
+  rendu.setSize(innerWidth, innerHeight, false);
 }
 
 // --- Les soins, les envies et l'amitié ------------------------------------------
@@ -134,7 +180,7 @@ let photosObjets = {} as Record<NomObjet, string>;
 let allumer: (o: NomObjet | null) => void = () => {};
 
 const DEBUT = { carotte: 'soi-01', pomme: 'soi-02', foin: 'soi-03', eau: 'soi-04', brosse: 'soi-05', calin: 'soi-07' } as const;
-const DEMANDE = { carotte: 'env-01', pomme: 'env-01', foin: 'env-01', eau: 'env-02', brosse: 'env-03', calin: 'env-04' } as const;
+const DEMANDE = { carotte: 'env-01', pomme: 'env-01', foin: 'env-01', eau: 'env-02', brosse: 'env-03', calin: 'env-04', balade: 'env-05' } as const;
 const BRAVOS = ['soi-08', 'bra-01', 'bra-02', 'bra-03', 'bra-04', 'bra-05'] as const;
 
 function fini(soin: Soin, point: THREE.Vector3) {
@@ -174,8 +220,8 @@ const soins = new Soins({
 });
 
 function nouvelleEnvie() {
-  const forcee = options.get('envie') as Soin | null;
-  if (forcee && SOINS.includes(forcee)) {
+  const forcee = options.get('envie') as Envie | null;
+  if (forcee && ENVIES.includes(forcee)) {
     envies.forcer(forcee);
     options.delete('envie');
   }
@@ -190,6 +236,74 @@ function nouvelleEnvie() {
     cheval.salir(1);
     for (const z of [0.35, 0, -0.35]) particules.lancer('poussiere', new THREE.Vector3(0.3, cheval.anatomie.yCorps + 0.1, z), 8);
   }
+}
+
+// --- La balade ------------------------------------------------------------------
+const allures = installerAllures((a) => {
+  note(a * 2);
+  balade.choisir(a);
+  allures.montrer(a);
+});
+/** Secondes depuis le départ, pour montrer quoi faire si Ruby hésite. */
+let promenade = 0;
+
+/** Construit le grand pré, une fois l'accueil affiché, pour ne pas retarder l'ouverture du jeu. */
+function preparerBalade() {
+  if (balade) return;
+  balade = new Balade({ scene, camera, particules, cheval: () => cheval, vie: () => vie, gagner: gagnerEnBalade, fers: montrerFers, rentrer: rentrerDeBalade });
+  decors.balade = balade.decor;
+  regler(balade.decor);
+  const avant = lieu;
+  montrerLieu('balade');
+  rendu.compile(scene, camera);
+  montrerLieu(avant);
+  if (options.has('rapide')) Object.assign(window, { balade }); // pour scripts/jouer.mjs
+}
+
+function partirEnBalade() {
+  if (lieu === 'balade') return;
+  preparerBalade();
+  note(4);
+  allerA('balade', () => {
+    const [x, z, cap] = (options.get('ou') ?? '').split(',').map(Number), allure = Number(options.get('allure') ?? 1) as Allure;
+    balade.entrer(allure, options.has('ou') ? { x, z, cap } : undefined);
+    allures.montrer(allure);
+    promenade = 0;
+    dire('bal-03');
+  });
+}
+
+function rentrerDeBalade() {
+  allerA('stalle', () => {
+    const voulu = envies.donner('balade');
+    envies.apresBalade();
+    montrerEnvie(null, photosObjets);
+    ami.amitie += voulu ? POINTS.envie : POINTS.soin;
+    sauver(partie);
+    montrerAmitie(ami.amitie);
+    battreCoeur();
+    cheval.salir(0.4);
+    attente = 4.5;
+    dire('bal-19');
+  });
+}
+
+function gagnerEnBalade(points: number) {
+  const avant = niveau(ami.amitie);
+  ami.amitie += points;
+  sauver(partie);
+  montrerAmitie(ami.amitie);
+  if (niveau(ami.amitie) === avant) return;
+  reussite(true);
+  dire('bra-07');
+}
+
+function guider(dt: number) {
+  const avant = promenade;
+  promenade += dt;
+  if (balade.touche || promenade < 2.6) return montrerMain();
+  if (avant < 2.6) dire('bal-07');
+  montrerMain(innerWidth * 0.72, innerHeight * 0.52);
 }
 
 const tete = new THREE.Vector3();
@@ -250,6 +364,13 @@ canvas.addEventListener('pointerdown', (e) => {
   doigt = { id: e.pointerId, x: e.clientX, y: e.clientY, parcouru: 0, t: e.timeStamp };
   canvas.setPointerCapture(e.pointerId);
   vue.vitesse = 0;
+  if (lieu === 'balade') {
+    // À l'arrêt, toucher le cheval le caresse. Sinon, le doigt montre où aller.
+    const z = balade.trajet.cible ? null : zoneTouchee(e.clientX, e.clientY);
+    if (z) balade.caresser(z.point);
+    else balade.appuyer(e.clientX, e.clientY);
+    return;
+  }
   if (soins.brosseEnMain) soins.bouger(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -257,12 +378,14 @@ canvas.addEventListener('pointermove', (e) => {
   const dx = e.clientX - doigt.x, dy = e.clientY - doigt.y;
   const dt = Math.max(8, e.timeStamp - doigt.t) / 1000;
   Object.assign(doigt, { x: e.clientX, y: e.clientY, t: e.timeStamp, parcouru: doigt.parcouru + Math.hypot(dx, dy) });
-  if (soins.brosseEnMain) soins.bouger(e.clientX, e.clientY);
+  if (lieu === 'balade') balade.glisser(e.clientX, e.clientY);
+  else if (soins.brosseEnMain) soins.bouger(e.clientX, e.clientY);
   else if (doigt.parcouru >= 14) vue.tourner(dx, dy, dt);
 });
 const lacher = (e: PointerEvent) => {
   if (doigt?.id !== e.pointerId) return;
-  if (soins.brosseEnMain) soins.lacher(false);
+  if (lieu === 'balade') balade.lacher();
+  else if (soins.brosseEnMain) soins.lacher(false);
   else if (e.type === 'pointerup' && doigt.parcouru < 14) caresser(e.clientX, e.clientY);
   doigt = null;
 };
@@ -349,6 +472,7 @@ const versStalle = () => {
   if (panneau.guide) return panneau.avancer(-1);
   if (lieu === 'stalle' || !ami.nom) return;
   note(0);
+  if (lieu === 'balade') return rentrerDeBalade();
   allerA('stalle', () => dire('acc-04'));
 };
 $('maison').onclick = versStalle;
@@ -365,12 +489,16 @@ $('sellerie').onclick = () => {
     dire('sel-01');
   });
 };
-$('bulle').onclick = () => envies.actuelle && dire(DEMANDE[envies.actuelle]);
+$('balade').onclick = partirEnBalade;
+$('bulle').onclick = () => {
+  if (envies.actuelle === 'balade') partirEnBalade();
+  else if (envies.actuelle) dire(DEMANDE[envies.actuelle]);
+};
 
 // --- Démarrage ---------------------------------------------------------------
 async function demarrer() {
   const debut = performance.now();
-  await chargerMoules();
+  await Promise.all([chargerMoules(), chargerBetes()]);
   montrerLieu('pre');
   const sansPhotos = options.get('photos') === '0';
   portraits = sansPhotos ? { robes: {}, silhouettes: { poney: '', cheval: '' }, marques: {} } : photographier();
@@ -378,18 +506,12 @@ async function demarrer() {
   installerCheval();
   for (let i = 0; i < Number(options.get('avance') ?? 0) * 20; i++) vie.avancer(0.05, new THREE.Vector3(3, 1.4, 3));
 
-  const taille = () => {
-    vue.taille();
-    rendu.setSize(innerWidth, innerHeight, false);
-  };
   const qFixe = options.has('q');
   const qualite = new Qualite(qFixe ? Number(options.get('q')) : 0, qFixe, (n) => {
     rendu.setPixelRatio(Math.min(devicePixelRatio, n.pixels));
     rendu.shadowMap.enabled = n.ombres;
-    for (const d of Object.values(decors)) {
-      d.soleil.castShadow = n.ombres;
-      d.densite(n.herbe);
-    }
+    reglage = n;
+    Object.values(decors).forEach(regler);
     scene.traverse((o) => {
       const m = (o as THREE.Mesh).material;
       if (m && !Array.isArray(m)) m.needsUpdate = true;
@@ -418,14 +540,20 @@ async function demarrer() {
     avant = t;
     const dt = Math.min(options.has('rapide') ? 0.3 : 0.05, reel);
     qualite.image(reel);
-    const { crane, echelle, hauteur } = cheval.anatomie, { plateau } = decors[lieu];
-    vue.avancer(dt, hauteur, tete.set(0, crane[1], crane[2]).multiplyScalar(echelle), decors[lieu]);
-    cheval.groupe.rotation.y = plateau ? -vue.angle : 0;
-    plateau?.rotation.set(0, -vue.angle, 0);
-    // On enlève la selle, la couverture ou les ailes le temps du brossage
-    cheval.montrerDos(lieu !== 'stalle' || (soins.objet !== 'brosse' && envies.actuelle !== 'brosse'));
-    soins.avancer(dt);
-    vie.avancer(dt, camera.position);
+    if (lieu === 'balade') {
+      cheval.montrerDos(true);
+      balade.avancer(dt);
+      guider(dt);
+    } else {
+      const { crane, echelle, hauteur } = cheval.anatomie, { plateau } = decors[lieu];
+      vue.avancer(dt, hauteur, tete.set(0, crane[1], crane[2]).multiplyScalar(echelle), decors[lieu]);
+      cheval.groupe.rotation.y = plateau ? -vue.angle : 0;
+      plateau?.rotation.set(0, -vue.angle, 0);
+      // On enlève la selle, la couverture ou les ailes le temps du brossage
+      cheval.montrerDos(lieu !== 'stalle' || (soins.objet !== 'brosse' && envies.actuelle !== 'brosse'));
+      soins.avancer(dt);
+      vie.avancer(dt, camera.position);
+    }
     particules.avancer(dt);
     decors[lieu].avancer(t / 1000);
     if (lieu === 'stalle' && $('accueil').classList.contains('parti')) {
@@ -439,6 +567,8 @@ async function demarrer() {
     }
   });
 
+  setTimeout(preparerBalade, 400);
+
   const accueil = $('accueil') as HTMLButtonElement;
   accueil.disabled = false;
   accueil.onclick = () => {
@@ -450,10 +580,11 @@ async function demarrer() {
     // Sans nom, le cheval n'est pas fini de créer : on commence par là, dans le pré
     const nouveau = !ami.nom;
     const ou = nouveau ? 'pre' : ((options.get('lieu') ?? 'stalle') as Lieu);
-    allerA(ou, () => {
+    allerA(ou === 'balade' ? 'stalle' : ou, () => {
       if (nouveau) creer();
       else if (ou === 'pre') $('look').click();
       else if (ou === 'sellerie') $('sellerie').click();
+      else if (ou === 'balade') partirEnBalade();
       afficherNom();
       $('ui').hidden = false;
       vie.reagir('hennir');

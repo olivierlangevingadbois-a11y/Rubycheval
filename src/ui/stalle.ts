@@ -1,7 +1,7 @@
 // Interface de la stalle : la barre d'objets, la bulle d'envie et le cœur d'amitié.
 
 import { niveau, progres } from '../model/amitie';
-import type { Soin } from '../model/envies';
+import type { Envie } from '../model/envies';
 import type { NomObjet } from '../soins/objets';
 import type { Soins } from '../soins/soins';
 
@@ -60,11 +60,16 @@ export function installerOutils(photos: Record<NomObjet, string>, soins: Soins) 
 
 const MAIN = `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="${COEUR}" fill="#ff5f8a"/><path d="M30 92 C20 78 14 66 20 62 C25 59 30 66 33 70 L33 36 C33 28 44 28 44 36 L45 56 L46 29 C46 21 57 21 57 29 L57 56 L60 34 C61 27 71 28 70 36 L68 60 L74 46 C77 40 86 43 84 51 C80 68 78 82 68 92 Z" fill="#fbd3b3" stroke="#5b3524" stroke-width="4" stroke-linejoin="round"/></svg>`;
 
-export function montrerEnvie(envie: Soin | null, photos: Record<NomObjet, string>) {
+export function montrerEnvie(envie: Envie | null, photos: Record<NomObjet, string>) {
   const b = $('bulle');
   b.classList.toggle('visible', !!envie);
   b.toggleAttribute('inert', !envie);
   if (!envie) return;
+  if (envie === 'balade') {
+    b.innerHTML = $('balade').innerHTML;
+    b.setAttribute('aria-label', 'Le cheval veut se promener');
+    return;
+  }
   b.innerHTML = envie === 'calin' ? MAIN : `<img src="${photos[envie]}" alt="">`;
   b.setAttribute('aria-label', envie === 'calin' ? 'Le cheval veut un câlin' : `Le cheval veut : ${NOMS[envie]}`);
 }

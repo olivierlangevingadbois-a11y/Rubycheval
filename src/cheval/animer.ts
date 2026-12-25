@@ -1,6 +1,7 @@
 // Donne vie au cheval : respiration, regard, oreilles, queue, clignements et réactions.
 
 import * as THREE from 'three';
+import { cadence, chaines, PATTES, pied, plier, reglage, type NomPatte } from './allures';
 import type { Cheval } from './construire';
 
 export type Reaction = 'calin' | 'hennir' | 'ebrouer' | 'joie';
@@ -8,6 +9,7 @@ const DUREE: Record<Reaction, number> = { calin: 2.6, hennir: 1.9, ebrouer: 1.3,
 
 /** Répartition du mouvement « tête en bas » entre les deux moitiés du cou et la tête. */
 const BAISSER = [0.92, 0.72, -0.3];
+const BROUTER = [0.95, 0.72, -0.78];
 
 const doux = (x: number) => x * x * (3 - 2 * x);
 /** Monte, reste, puis redescend (0 → 1 → 0) pendant une réaction. */
@@ -26,6 +28,23 @@ export class Animateur {
   private coin = new THREE.Vector3();
   private penche = 0;
   private bas = 0;
+  /** Où en est le cycle des pattes, et à quel point le cheval marche (0 = arrêté). */
+  private phase = 0;
+  private marche = 0;
+  private galop = 0;
+  private herbe = 0;
+  private poses: Record<NomPatte, boolean> = { ArG: true, AvG: true, ArD: true, AvD: true };
+  private chaines;
+  private angles: number[] = [];
+
+  /** Vitesse en balade (m/s), vitesse de rotation (rad/s) et avancement d'un saut (0 à 1). */
+  vitesse = 0;
+  tour = 0;
+  vol = 0;
+  /** Le cheval broute : tête dans l'herbe, un peu penché en avant. */
+  broute = false;
+  /** Appelé quand un pied touche le sol. */
+  quandPose: ((patte: NomPatte) => void) | null = null;
 
   /** Ce que le cheval veut attraper (une carotte dans la main de Ruby, par exemple). */
   attrait: THREE.Vector3 | null = null;
@@ -36,7 +55,9 @@ export class Animateur {
   /** Le cheval reste bien droit, par exemple pendant le brossage. */
   sage = false;
 
-  constructor(private cheval: Cheval) {}
+  constructor(private cheval: Cheval) {
+    this.chaines = chaines(cheval.anatomie);
+  }
 
   /** Lance une réaction. Renvoie faux si la même est déjà en cours. */
   reagir(r: Reaction): boolean {
@@ -84,7 +105,7 @@ export class Animateur {
     const a = this.attrait;
     const c = groupe.worldToLocal(this.coin.copy(a ?? regard));
     const angle = Math.atan2(c.x, c.z - 0.6);
-    const visee = this.sage || this.baisse ? 0 : Math.abs(angle) > 2.3 && !a ? 0 : Math.max(-0.85, Math.min(0.85, angle * (a ? 0.8 : 0.62)));
+    const visee = this.sage || this.baisse || this.broute ? 0 : Math.abs(angle) > 2.3 && !a ? 0 : Math.max(-0.85, Math.min(0.85, angle * (a ? 0.8 : 0.62)));
     const suit = 1 - Math.exp(-dt * (a || this.sage ? 5 : 2.2));
     // Tend le cou vers le haut ou le bas quand on lui offre quelque chose
     const crane = this.cheval.anatomie.crane;
@@ -102,16 +123,27 @@ export class Animateur {
 
     const secoue = Math.sin(this.tr * 62) * ebroue;
     const tremble = Math.sin(this.tr * 74) * hennir * 0.022;
-    const macher = this.mache ? 0.5 + 0.5 * Math.sin(t * 19) : 0;
-    os.cou1.rotation.set(souffle * 0.012 + this.tangage + calin * 0.2 - hennir * 0.2 + this.penche * 0.4 + b * BAISSER[0], this.lacet * 0.3, secoue * 0.04);
-    os.cou2.rotation.set(souffle * 0.008 + calin * 0.13 - hennir * 0.12 + this.penche * 0.3 + b * BAISSER[1], this.lacet * 0.35, secoue * 0.1);
+    // En mouvement : le cou s'allonge au galop et suit le balancement des pas
+    const vite = this.vitesse / this.cheval.anatomie.echelle;
+    this.marche += (Math.min(1, (vite + Math.abs(this.tour) * 0.35) / 0.25) - this.marche) * (1 - Math.exp(-dt * 9));
+    this.galop += (Math.min(1, Math.max(0, (vite - 3) / 2)) * (this.vol ? 0.4 : 1) - this.galop) * (1 - Math.exp(-dt * 4));
+    this.herbe += (+this.broute - this.herbe) * (1 - Math.exp(-dt * 3));
+    const h = doux(this.herbe) * (0.2 + 0.8 * this.cheval.anatomie.jambe);
+    const allonge = this.galop * 0.3 + Math.sin(this.vol * Math.PI) * 0.22;
+    const pas = this.marche * Math.sin(this.phase * Math.PI * (this.galop > 0.5 ? 2 : 4)) * (0.03 + this.galop * 0.05);
+
+    const macher = this.mache || this.herbe > 0.9 ? 0.5 + 0.5 * Math.sin(t * 19) : 0;
+    os.cou1.rotation.set(souffle * 0.012 + this.tangage + calin * 0.2 - hennir * 0.2 + this.penche * 0.4 + b * BAISSER[0] + allonge + pas + h * BROUTER[0], this.lacet * 0.3, secoue * 0.04);
+    os.cou2.rotation.set(souffle * 0.008 + calin * 0.13 - hennir * 0.12 + this.penche * 0.3 + b * BAISSER[1] + allonge * 0.5 - pas * 0.4 + h * BROUTER[1], this.lacet * 0.35, secoue * 0.1);
     os.tete.rotation.set(
-      this.tangage + calin * 0.12 - hennir * 0.24 + tremble + ebroue * 0.12 + this.penche * 0.3 + b * BAISSER[2] + macher * 0.025,
+      this.tangage + calin * 0.12 - hennir * 0.24 + tremble + ebroue * 0.12 + this.penche * 0.3 + b * BAISSER[2] + macher * 0.025 - allonge * 0.9 - pas * 0.4 + h * BROUTER[2],
       this.lacet * 0.35,
       Math.sin(t * 0.41) * 0.025 + secoue * 0.24 + calin * Math.sin(t * 2.6) * 0.09,
     );
     os.machoire.rotation.x = hennir * (0.2 + Math.sin(this.tr * 74) * 0.05) + ebroue * 0.06 + macher * 0.13;
-    this.sauter(r === 'joie' ? this.tr : 0);
+    this.sauter(r === 'joie' && this.marche < 0.1 ? this.tr : 0);
+    this.marcher(dt, vite, h);
+    if (this.vol) this.franchir(this.vol);
 
     // Oreilles : chacune bouge de son côté
     for (const cote of ['G', 'D'] as const) {
@@ -131,24 +163,24 @@ export class Animateur {
     }
 
     // Queue : balancement lent, et de temps en temps un grand coup
-    const q = this.coupQueue;
+    const q = this.coupQueue, leve = Math.min(1, this.marche * 0.25 + this.galop * 0.75 + Math.sin(this.vol * Math.PI) * 0.4);
     q.t += dt;
     if ((q.dans -= dt) < 0) Object.assign(q, { t: 0, dans: hasard(4, 9), sens: -q.sens });
     for (let i = 0; i < 4; i++) {
       const retard = Math.max(0, q.t - i * 0.11);
       const coup = Math.exp(-retard * 2) * Math.sin(retard * 6.5) * 0.42 * q.sens;
       os['queue' + i].rotation.set(
-        Math.sin(t * 1.1 - i * 0.6) * 0.03 + (hennir * (i ? 0.02 : 0.25)),
+        Math.sin(t * 1.1 - i * 0.6) * 0.03 + hennir * (i ? 0.02 : 0.25) + leve * (i ? 0.12 : 0.5) + Math.sin(this.phase * Math.PI * 2 - i * 0.8) * leve * 0.12,
         0,
         Math.sin(t * 1.25 - i * 0.7) * 0.07 + coup * (i ? 0.75 : 1),
       );
     }
 
     // Ailes : un souffle au repos, de grands battements quand il bondit de joie
-    const vole = r === 'joie' ? e : 0;
+    const vole = Math.max(r === 'joie' ? e : 0, Math.sin(this.vol * Math.PI), this.galop * 0.45);
     for (const x of this.cheval.ailes) {
       const s = x.userData.cote as number;
-      const bat = Math.sin(t * 1.3) * 0.05 * (1 - vole) + vole * (Math.sin(this.tr * 34) * 0.42 - 0.2);
+      const bat = Math.sin(t * 1.3) * 0.05 * (1 - vole) + vole * (Math.sin(r === 'joie' ? this.tr * 34 : t * 17) * 0.42 - 0.2);
       x.rotation.set(0, 0, bat * s);
     }
 
@@ -174,6 +206,58 @@ export class Animateur {
       os['jambe' + c].rotation.x = 0.55 * p;
       os['canonAr' + c].rotation.x = -0.5 * p;
       os['sabotAr' + c].rotation.x = 0.35 * p;
+    }
+  }
+
+  /** Les pas : chaque pied suit son cycle, et la patte se plie pour l'atteindre. */
+  private marcher(dt: number, v: number, h: number) {
+    const m = this.marche;
+    if (m < 0.02 && h < 0.02) return;
+    const { os, anatomie: a } = this.cheval;
+    const allant = Math.max(v, Math.abs(this.tour) * 0.35), r = reglage(allant);
+    if (!this.vol) this.phase = (this.phase + dt * cadence(allant, r, a.jambe)) % 1;
+    const f = this.phase, onde = (x: number) => Math.cos(2 * Math.PI * x);
+    const pente = -r.bascule * onde(f - 0.12) * m + h * 0.2;
+    const y = a.yCorps - (r.baisse - r.rebond * onde(r.temps * (f - r.sommet))) * m - h * 0.12;
+    os.corps.position.y = y;
+    os.corps.rotation.x = pente;
+    os.corps.rotation.z += -Math.max(-0.1, Math.min(0.1, this.tour * v * 0.012)) * m;
+    PATTES.forEach((n, k) => {
+      const p = pied(f - r.ordre[k], r, a.jambe), c = this.chaines[n];
+      plier(c, [c.repos[0] + p.y * m, c.repos[1] + p.z * m], { y, y0: a.yCorps, pente }, p.sabot * m, this.angles);
+      c.os.forEach((o, i) => { os[o].rotation.x = this.angles[i]; });
+      if (p.pose && !this.poses[n] && !this.vol && m > 0.5) this.quandPose?.(n);
+      this.poses[n] = p.pose;
+    });
+  }
+
+  /** Prend la pose d'une allure, pour la photo. */
+  poserAllure(v: number, phase: number) {
+    this.vitesse = v;
+    const devant = this.cheval.groupe.localToWorld(new THREE.Vector3(0, 1.3, 9));
+    for (let i = 0; i < 40; i++) this.avancer(0.05, devant);
+    this.phase = phase;
+    this.avancer(0.0001, devant);
+    this.vitesse = 0;
+  }
+
+  /** Un saut : il se cabre un peu, replie les pattes avant puis arrière, et se reçoit. */
+  private franchir(u: number) {
+    const { os, anatomie: a } = this.cheval;
+    const bosse = (d: number, f: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, (u - d) / (f - d))));
+    const tout = Math.min(1, Math.min(u, 1 - u) * 7);
+    const vers = (o: string, x: number) => { os[o].rotation.x += (x - os[o].rotation.x) * tout; };
+    os.corps.position.y += (a.yCorps - os.corps.position.y) * tout;
+    os.corps.rotation.x += (-0.34 * Math.cos(Math.PI * u) - os.corps.rotation.x) * tout;
+    const av = bosse(0, 0.8), ar = bosse(0.25, 1.05), tend = bosse(0.6, 1.2);
+    for (const [c, k] of [['G', 1], ['D', 0.88]] as const) {
+      vers('bras' + c, -1.05 * av * k - 0.3 * tend);
+      vers('canonAv' + c, 1.75 * av * k);
+      vers('sabotAv' + c, 0.5 * av);
+      vers('cuisse' + c, 0.5 * bosse(-0.3, 0.45) - 0.35 * ar * k);
+      vers('jambe' + c, 0.95 * ar * k);
+      vers('canonAr' + c, -1.0 * ar * k + 0.2 * bosse(-0.3, 0.45));
+      vers('sabotAr' + c, 0.8 * ar + 0.4 * bosse(-0.3, 0.45));
     }
   }
 }

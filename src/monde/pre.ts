@@ -21,7 +21,7 @@ export function hauteurSol(x: number, z: number) {
   return loin * loin * (1.5 + 1.3 * Math.sin(x * 0.13 + 1) * Math.cos(z * 0.11) + 0.7 * Math.sin(x * 0.24 + z * 0.19));
 }
 
-function colorer(g: THREE.BufferGeometry, f: (p: THREE.Vector3, n: THREE.Vector3) => THREE.Color) {
+export function colorer(g: THREE.BufferGeometry, f: (p: THREE.Vector3, n: THREE.Vector3) => THREE.Color) {
   const p = g.attributes.position, n = g.attributes.normal;
   const col = new Float32Array(p.count * 3);
   const vp = new THREE.Vector3(), vn = new THREE.Vector3();
@@ -36,12 +36,12 @@ export const uni = (g: THREE.BufferGeometry, bas: string, haut = bas) => {
   return colorer(g, (p) => c.copy(a).lerp(h, (p.y - b.min.y) / (b.max.y - b.min.y || 1)));
 };
 
-function arbre(r: ReturnType<typeof des>) {
+export function arbre(r: ReturnType<typeof des>, detail = 2) {
   const vert = r() < 0.5 ? ['#4f9e4b', '#9bd46a'] : ['#3f9358', '#86cf7e'];
   const h = r(1.1, 1.6);
   const pieces = [uni(new THREE.CylinderGeometry(0.13, 0.2, h, 8).translate(0, h / 2, 0), '#7a4f35', '#94654a')];
   for (const [x, y, z, s] of [[0, 0.75, 0, 1], [0.62, 0.35, 0.15, 0.68], [-0.6, 0.4, -0.1, 0.72], [0.05, 0.3, 0.6, 0.66], [0, 0.35, -0.6, 0.64]]) {
-    const g = new THREE.IcosahedronGeometry(0.95 * s, 2);
+    const g = new THREE.IcosahedronGeometry(0.95 * s, detail);
     pieces.push(uni(g.translate(x, h + y, z), vert[0], vert[1]));
   }
   return mergeGeometries(pieces.map((g) => (g.index ? g.toNonIndexed() : g)).map((g) => (g.deleteAttribute('uv'), g)));
@@ -68,6 +68,69 @@ export function planter(groupe: THREE.Group, g: THREE.BufferGeometry, mat: THREE
   });
 }
 
+export function creerCiel() {
+  return new THREE.Mesh(
+    new THREE.SphereGeometry(60, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: { haut: { value: new THREE.Color(CIEL_HAUT) }, bas: { value: new THREE.Color(CIEL_BAS) } },
+      vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+      fragmentShader: `varying float h; uniform vec3 haut, bas;
+        void main(){ gl_FragColor = vec4(mix(bas, haut, smoothstep(0.0, 0.55, h)), 1.);
+          #include <colorspace_fragment>
+        }`,
+    }),
+  );
+}
+
+export function formeTouffe() {
+  const brin = (w: number, h: number, x: number, z: number, pli: number) =>
+    new THREE.ConeGeometry(w, h, 3, 1, true).translate(0, h / 2, 0).applyMatrix4(new THREE.Matrix4().makeShear(0, 0, pli, 0, 0, 0)).translate(x, 0, z);
+  return uni(mergeGeometries([brin(0.02, 0.17, 0, 0, 0.1), brin(0.018, 0.13, 0.04, 0.02, 0.4), brin(0.018, 0.14, -0.035, 0.015, -0.4), brin(0.016, 0.11, 0.0, -0.035, -0.1)]), '#6fb54c', '#c3ec86');
+}
+
+/** La fleur est blanche, pour prendre la couleur qu'on lui donne ; la tige reste verte. */
+function formeFleur() {
+  const petales: THREE.BufferGeometry[] = [];
+  const blanc = new THREE.Color('#ffffff'), vert = new THREE.Color('#62a946'), jaune = new THREE.Color('#ffd24d');
+  const tige = colorer(new THREE.CylinderGeometry(0.007, 0.009, 0.2, 5).translate(0, 0.1, 0), () => vert);
+  for (let i = 0; i < 5; i++)
+    petales.push(colorer(new THREE.SphereGeometry(0.036, 6, 4).scale(1, 0.4, 0.72).translate(0.042, 0, 0).rotateZ(0.3).rotateY((i / 5) * Math.PI * 2).translate(0, 0.205, 0), () => blanc));
+  petales.push(colorer(new THREE.SphereGeometry(0.027, 6, 4).scale(1, 0.7, 1).translate(0, 0.216, 0), () => jaune));
+  return { fleur: mergeGeometries(petales), tige };
+}
+
+export function creerNuages(r: ReturnType<typeof des>) {
+  const matNuage = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: '#8fb4c9', emissiveIntensity: 0.5 });
+  const nuages = new THREE.Group();
+  for (let i = 0; i < 9; i++) {
+    const boules = [0, 1, 2, 3].map((k) => new THREE.IcosahedronGeometry(r(0.9, 1.5) * (k === 1 ? 1.35 : 1), 1).scale(1.25, 0.78, 1).translate((k - 1.5) * 1.45, r(0, 0.35), r(-0.4, 0.4)));
+    const m = new THREE.Mesh(uni(mergeGeometries(boules), '#dcebf4', '#ffffff'), matNuage);
+    const a = (i / 9) * Math.PI * 2 + r(-0.2, 0.2);
+    m.position.set(Math.cos(a) * 38, r(10, 17), Math.sin(a) * 38);
+    m.lookAt(0, m.position.y, 0);
+    m.scale.setScalar(r(0.9, 1.5));
+    nuages.add(m);
+  }
+  return nuages;
+}
+
+export function creerLumieres(groupe: THREE.Group) {
+  groupe.add(new THREE.HemisphereLight('#dff1ff', '#9fc47a', 1.75));
+  const soleil = new THREE.DirectionalLight('#fff0d6', 2.5);
+  soleil.position.set(3.4, 6, 3.2);
+  soleil.castShadow = true;
+  soleil.shadow.mapSize.set(1024, 1024);
+  Object.assign(soleil.shadow.camera, { left: -1.9, right: 1.9, top: 2.2, bottom: -1.6, near: 1, far: 14 });
+  soleil.shadow.bias = -0.0006;
+  soleil.shadow.normalBias = 0.022;
+  soleil.shadow.radius = 4;
+  groupe.add(soleil);
+  return soleil;
+}
+
 export interface Decor {
   groupe: THREE.Group;
   soleil: THREE.DirectionalLight;
@@ -87,21 +150,7 @@ export function construirePre(scene: THREE.Scene): Decor {
   const r = des(7);
   const groupe = new THREE.Group();
 
-  const ciel = new THREE.Mesh(
-    new THREE.SphereGeometry(60, 24, 16),
-    new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-      uniforms: { haut: { value: new THREE.Color(CIEL_HAUT) }, bas: { value: new THREE.Color(CIEL_BAS) } },
-      vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
-      fragmentShader: `varying float h; uniform vec3 haut, bas;
-        void main(){ gl_FragColor = vec4(mix(bas, haut, smoothstep(0.0, 0.55, h)), 1.);
-          #include <colorspace_fragment>
-        }`,
-    }),
-  );
-  groupe.add(ciel);
+  groupe.add(creerCiel());
 
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
@@ -155,17 +204,7 @@ export function construirePre(scene: THREE.Scene): Decor {
   modeles.forEach((g, i) => planter(groupe, g, mat, places[i]));
 
   // Herbe et fleurs (instances)
-  const brin = (w: number, h: number, x: number, z: number, pli: number) =>
-    new THREE.ConeGeometry(w, h, 3, 1, true).translate(0, h / 2, 0).applyMatrix4(new THREE.Matrix4().makeShear(0, 0, pli, 0, 0, 0)).translate(x, 0, z);
-  const touffe = uni(mergeGeometries([brin(0.02, 0.17, 0, 0, 0.1), brin(0.018, 0.13, 0.04, 0.02, 0.4), brin(0.018, 0.14, -0.035, 0.015, -0.4), brin(0.016, 0.11, 0.0, -0.035, -0.1)]), '#6fb54c', '#c3ec86');
-  const petales: THREE.BufferGeometry[] = [];
-  const blanc = new THREE.Color('#ffffff'), vert = new THREE.Color('#62a946'), jaune = new THREE.Color('#ffd24d');
-  const tige = colorer(new THREE.CylinderGeometry(0.007, 0.009, 0.2, 5).translate(0, 0.1, 0), () => vert);
-  for (let i = 0; i < 5; i++)
-    petales.push(colorer(new THREE.SphereGeometry(0.036, 6, 4).scale(1, 0.4, 0.72).translate(0.042, 0, 0).rotateZ(0.3).rotateY((i / 5) * Math.PI * 2).translate(0, 0.205, 0), () => blanc));
-  petales.push(colorer(new THREE.SphereGeometry(0.027, 6, 4).scale(1, 0.7, 1).translate(0, 0.216, 0), () => jaune));
-  const fleur = mergeGeometries(petales);
-
+  const touffe = formeTouffe(), { fleur, tige } = formeFleur();
   const semis: THREE.InstancedMesh[] = [];
   const semer = (g: THREE.BufferGeometry, n: number, dMin: number, dMax: number, taille: [number, number], teintes?: string[]) => {
     const q = new THREE.Quaternion(), haut = new THREE.Vector3(0, 1, 0);
@@ -183,31 +222,10 @@ export function construirePre(scene: THREE.Scene): Decor {
   const lieux = semer(fleur, 230, 1.15, 10, [0.75, 1.35], ['#ffffff', '#ffb3d1', '#ffe27a', '#c9b3ff', '#ff9e9e']);
   semis.push(...planter(groupe, tige, mat, lieux)); // tiges toujours vertes
 
-  // Nuages
-  const matNuage = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, emissive: '#8fb4c9', emissiveIntensity: 0.5 });
-  const nuages = new THREE.Group();
-  for (let i = 0; i < 9; i++) {
-    const boules = [0, 1, 2, 3].map((k) => new THREE.IcosahedronGeometry(r(0.9, 1.5) * (k === 1 ? 1.35 : 1), 2).scale(1.25, 0.78, 1).translate((k - 1.5) * 1.45, r(0, 0.35), r(-0.4, 0.4)));
-    const m = new THREE.Mesh(uni(mergeGeometries(boules), '#dcebf4', '#ffffff'), matNuage);
-    const a = (i / 9) * Math.PI * 2 + r(-0.2, 0.2);
-    m.position.set(Math.cos(a) * 38, r(10, 17), Math.sin(a) * 38);
-    m.lookAt(0, m.position.y, 0);
-    m.scale.setScalar(r(0.9, 1.5));
-    nuages.add(m);
-  }
+  const nuages = creerNuages(r);
   groupe.add(nuages);
 
-  // Lumières
-  groupe.add(new THREE.HemisphereLight('#dff1ff', '#9fc47a', 1.75));
-  const soleil = new THREE.DirectionalLight('#fff0d6', 2.5);
-  soleil.position.set(3.4, 6, 3.2);
-  soleil.castShadow = true;
-  soleil.shadow.mapSize.set(1024, 1024);
-  Object.assign(soleil.shadow.camera, { left: -1.9, right: 1.9, top: 2.2, bottom: -1.6, near: 1, far: 14 });
-  soleil.shadow.bias = -0.0006;
-  soleil.shadow.normalBias = 0.022;
-  soleil.shadow.radius = 4;
-  groupe.add(soleil);
+  const soleil = creerLumieres(groupe);
 
   scene.add(groupe);
   return {

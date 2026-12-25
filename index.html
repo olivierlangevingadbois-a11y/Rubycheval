@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Rubycheval</title>
-    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse et on le caresse. Dans un pré fleuri, on crée son cheval : taille, robe, crinière, marques blanches et nom. À la sellerie, on l'habille : selle, couverture, bonnet, lunettes, rubans, fleurs, corne de licorne et ailes." />
+    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse et on le caresse. Dans un pré fleuri, on crée son cheval : taille, robe, crinière, marques blanches et nom. À la sellerie, on l'habille : selle, couverture, bonnet, lunettes, rubans, fleurs, corne de licorne et ailes. En balade, on touche le sol d'un grand pré et le cheval y va, au pas, au trot ou au galop : il saute les troncs et le ruisseau, croque des pommes, trouve des fers à cheval dorés et rencontre des lapins, des canards, un renard et un faon." />
   </head>
   <body>
     <canvas id="scene" aria-label="Un cheval dans un pré fleuri"></canvas>
@@ -17,13 +17,16 @@
           <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M14 30 C24 22 30 40 46 40 C62 40 66 20 82 18 C90 18 88 34 80 42 C82 62 72 78 56 82 C42 82 34 68 32 52 C20 50 8 38 14 30 Z" fill="#f2668b" stroke="#c23f66" stroke-width="5" stroke-linejoin="round" /><path d="M52 58 L52 78" stroke="#c23f66" stroke-width="5" /><path d="M42 95 C42 75 62 75 62 95 Z" fill="none" stroke="#9aa4ae" stroke-width="6" stroke-linejoin="round" /><path d="M24 58 L28 68 L38 72 L28 76 L24 86 L20 76 L10 72 L20 68 Z" fill="#ffd34d" /></svg>
         </button>
         <div id="amitie" role="img"></div>
+        <button id="balade" class="rond" aria-label="Partir en balade">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="hublot"><circle cx="50" cy="50" r="50" /></clipPath><g clip-path="url(#hublot)"><path d="M0 0 H100 V100 H0 Z" fill="#8fd3f7" /><circle cx="73" cy="27" r="12" fill="#ffd34d" /><path d="M14 30 C14 22 26 20 29 27 C38 23 44 34 36 37 L17 37 C10 37 9 31 14 30 Z" fill="#fff" /><path d="M0 62 C22 42 40 46 58 58 C74 46 88 46 100 54 V100 H0 Z" fill="#7cc35a" /><path d="M0 76 C30 60 66 62 100 78 V100 H0 Z" fill="#9bd76b" /><path d="M36 100 C44 86 64 82 56 72 C52 66 48 64 54 58 L59 58 C56 64 64 67 68 74 C76 86 66 92 68 100 Z" fill="#ecd09c" /><path d="M20 66 V54" stroke="#7a4f35" stroke-width="5" /><circle cx="20" cy="46" r="12" fill="#4f9e4b" /></g></svg>
+        </button>
         <button id="bulle" inert></button>
         <div id="outils" role="group" aria-label="Objets"></div>
       </div>
+      <button id="maison" class="carre" aria-label="Retour à l'écurie">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 44 L18 88 L82 88 L82 44 L50 20 Z" fill="#d8504c" /><path d="M8 48 L50 14 L92 48" fill="none" stroke="#5b3524" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" /><path d="M36 88 L36 56 L64 56 L64 88 Z M36 56 L64 88 M64 56 L36 88" fill="#a33b38" stroke="#fff8ea" stroke-width="5" stroke-linejoin="round" /></svg>
+      </button>
       <div class="atelier">
-        <button id="maison" class="carre" aria-label="Retour à l'écurie">
-          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 44 L18 88 L82 88 L82 44 L50 20 Z" fill="#d8504c" /><path d="M8 48 L50 14 L92 48" fill="none" stroke="#5b3524" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" /><path d="M36 88 L36 56 L64 56 L64 88 Z M36 56 L64 88 M64 56 L36 88" fill="#a33b38" stroke="#fff8ea" stroke-width="5" stroke-linejoin="round" /></svg>
-        </button>
         <nav id="themes" aria-label="Quoi changer"></nav>
         <div id="choix" role="group" aria-label="Choix"></div>
         <button id="precedent" class="fleche" aria-label="Étape précédente" hidden>
@@ -32,6 +35,11 @@
         <button id="suivant" class="fleche" aria-label="Étape suivante" hidden>
           <svg viewBox="0 0 100 100" aria-hidden="true"><path class="avance" d="M40 24 L68 50 L40 76" /><path class="coche" d="M24 52 L43 70 L77 31" /></svg>
         </button>
+      </div>
+      <div class="balade">
+        <div id="fers" role="img"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg></div>
+        <div id="allures" role="group" aria-label="Allure"></div>
+        <svg id="main" viewBox="0 0 100 100" aria-hidden="true"><circle cx="38" cy="14" r="11" /><path d="M32 60 V18 C32 10 44 10 44 18 V44 C46 38 55 39 55 46 C58 41 66 43 66 50 C70 46 77 49 77 56 V70 C77 84 68 94 54 94 C42 94 36 88 30 78 L18 60 C14 53 23 48 28 54 Z" /></svg>
       </div>
       <p id="plaque" hidden></p>
       <p id="legende" aria-live="polite"></p>

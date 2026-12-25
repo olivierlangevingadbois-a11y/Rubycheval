@@ -194,3 +194,61 @@ export function reussite(grande = false) {
     goutte(t + i * 0.085, f * 2, f * 2, 0.22, 0.07);
   });
 }
+
+/** Un sabot qui se pose. `force` : doucement au pas, plus fort au galop. */
+export function sabot(force: number) {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.005, h = 0.9 + Math.random() * 0.25;
+  // Assez aigu pour s'entendre sur le petit haut-parleur d'une tablette
+  goutte(t, 430 * h, 170 * h, 0.08, 0.75 * force);
+  froissement(t, 0.04, 1300 * h, 0.55 * force, 0.8);
+}
+
+/** Un pas dans l'eau. */
+export function plouf(force: number) {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.005;
+  froissement(t, 0.22, 1300 + Math.random() * 700, 0.9 * force, 0.7);
+  goutte(t + 0.03, 330, 720 + Math.random() * 300, 0.08, 0.22 * force);
+}
+
+/** « Hop ! » : une petite envolée. */
+export function bond() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.005;
+  goutte(t, 260, 780, 0.26, 0.16);
+  froissement(t, 0.32, 700, 0.14, 0.6);
+}
+
+/** Coin coin ! */
+export function coinCoin() {
+  if (!ctx) return;
+  const c = ctx;
+  [0, 0.2, 0.46].forEach((d, i) => {
+    const t = c.currentTime + 0.01 + d, o = c.createOscillator(), f = c.createBiquadFilter(), v = c.createGain();
+    o.type = 'sawtooth';
+    courbe(o.frequency, t, [[0, 330 + i * 15], [0.04, 400 + i * 15], [0.15, 250]]);
+    f.type = 'bandpass';
+    f.Q.value = 2.4;
+    courbe(f.frequency, t, [[0, 900], [0.05, 1500], [0.15, 850]]);
+    courbe(v.gain, t, [[0, 0], [0.02, 0.5], [0.1, 0.35], [0.16, 0]]);
+    o.connect(f).connect(v).connect(sortie);
+    o.start(t);
+    o.stop(t + 0.18);
+  });
+}
+
+/** Petit cri content d'un animal. Plus aigu pour les plus petits. */
+export function petitCri(ton: number) {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01;
+  goutte(t, 620 * ton, 980 * ton, 0.1, 0.14);
+  goutte(t + 0.15, 700 * ton, 1180 * ton, 0.13, 0.14);
+}
+
+/** Un oiseau au loin. */
+export function oiseau() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01, h = 2300 + Math.random() * 1100, n = 2 + Math.floor(Math.random() * 4);
+  for (let i = 0; i < n; i++) goutte(t + i * 0.14, h * (1 + 0.12 * (i % 2)), h * (1.25 - 0.3 * (i % 2)), 0.09, 0.075);
+}

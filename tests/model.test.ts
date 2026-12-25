@@ -28,6 +28,27 @@ describe('envies', () => {
     expect(e.donner('foin')).toBe(true);
     expect(e.donner('foin')).toBe(false);
   });
+  it('après une balade, il a soif puis veut être brossé, sauf si c’est déjà fait', () => {
+    const e = new Envies();
+    e.suivante();
+    e.apresBalade();
+    expect(e.actuelle).toBeNull();
+    expect(e.suivante()).toBe('eau');
+    expect(e.donner('eau')).toBe(true);
+    expect(e.suivante()).toBe('brosse');
+    e.apresBalade();
+    e.donner('eau');
+    expect(e.suivante()).toBe('brosse');
+    // Même quand il est comblé, une balade redonne soif, puis il redevient comblé
+    const f = new Envies();
+    for (let i = 0; i < ENVIES_PAR_PARTIE; i++) f.donner(f.suivante()!);
+    f.apresBalade();
+    expect(f.comble).toBe(false);
+    f.donner(f.suivante()!);
+    f.donner(f.suivante()!);
+    expect(f.comble).toBe(true);
+    expect(f.suivante()).toBeNull();
+  });
 });
 
 describe('amitié', () => {

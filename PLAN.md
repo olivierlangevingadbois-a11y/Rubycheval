@@ -279,8 +279,8 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0 à 3 sont faites : c'est la version « cadeau ». Ruby a adopté le cheval.
-Il reste à mesurer la fluidité sur la vraie tablette.
+**État :** les phases 0 à 4 sont faites. Ruby peut créer son cheval, en prendre soin et partir en
+balade. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
 
 | Phase | Contenu | Taille |
 |---|---|---|
@@ -288,7 +288,7 @@ Il reste à mesurer la fluidité sur la vraie tablette.
 | **1. Le cheval 3D** ✅ | Cheval construit en code, avec ses robes et la crinière. Animations au repos (respiration, queue, oreilles, yeux). Il hennit quand on le touche. **On valide son look avec toi** avant d'aller plus loin. | G |
 | **2. Premiers soins (MVP)** ✅ | La stalle. Nourrir, abreuver, brosser, câliner. Les envies, l'amitié, la sauvegarde. Les voix du lot 1 si elles sont prêtes. | M |
 | **3. Création et sellerie** ✅ | Création d'un cheval : silhouette, robe, crinière, marques, nom. Les accessoires, dont la corne et les ailes. | M |
-| **4. La balade** | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
+| **4. La balade** ✅ | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
 | **5. L'écurie complète** | La grange avec les stalles. Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
 | **6. Plusieurs chevaux et album** | L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
 | **7. Extras** (au choix) | Forêt, plage, neige. Poulain. Spectacle. Mini-jeux (compter, couleurs). Thèmes de saison. | à la carte |
@@ -343,6 +343,24 @@ créer, le décorer et en prendre soin.
   reviennent.
 - **Vérifier le jeu** : `npm test` pour la logique et les formes, puis `npm run apercu` et
   `node scripts/jouer.mjs` pour jouer automatiquement à tous les parcours.
+
+### Ce que la phase 4 a précisé
+
+- **Toucher le sol y envoie le cheval ; garder le doigt posé le guide** en continu. Toucher le
+  ciel l'envoie loin dans cette direction. Une main montre quoi faire si Ruby hésite.
+- **Il ne peut pas rester coincé** : il contourne les arbres et les rochers, et saute tout seul
+  les troncs, les barres et le ruisseau. Toucher un tronc veut dire « saute-le ».
+- **Cinq fers dorés sont cachés à chaque balade**, à des endroits différents, chacun signalé par
+  une colonne de lumière. Le cinquième fait apparaître un arc-en-ciel. Rien n'oblige à les chercher.
+- **Le cheval croque les pommes** qu'il trouve. Ramasser des fleurs a été laissé de côté : il y en
+  a partout, et le jeu reste plus simple.
+- **Les animaux viennent dire bonjour**, puis suivent le cheval un moment. Aucun ne s'enfuit.
+- **Le retour** se fait par le bouton de l'écurie ou en touchant la grange. Le cheval a alors soif,
+  puis aimerait être brossé.
+- **Un seul lieu pour l'instant** : le pré, avec son étang, son ruisseau et son petit bois. Les
+  portails vers la forêt, la plage et la neige sont dans la phase 7.
+- **La mesure des triangles** : 130 000 à 160 000 en balade à la meilleure qualité, un peu plus que
+  les 120 000 visés. Le jeu baisse la qualité tout seul si la tablette ralentit.
 
 ## 7. Essayer le jeu sur la tablette
 

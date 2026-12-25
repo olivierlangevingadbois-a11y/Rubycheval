@@ -154,6 +154,8 @@ Ruby choisit le nom sur un dessin : la voix lui dit ce que c'est.
 
 ### La balade
 
+Le jeu les utilise déjà, sauf bal-01, 02, 04, 05 et 06, qui serviront avec les autres lieux.
+
 | Code | Phrase |
 |---|---|
 | bal-01 | On part en balade ? |
@@ -176,6 +178,7 @@ Ruby choisit le nom sur un dessin : la voix lui dit ce que c'est.
 | bal-18 | Oh, un bébé chevreuil ! |
 | bal-19 | Quelle belle balade ! |
 | bal-20 | On rentre à l'écurie ? |
+| bal-21 | Tu les as tous trouvés ! Oh, un arc-en-ciel ! |
 
 ### Autres soins
 
@@ -219,7 +222,7 @@ Ruby choisit le nom sur un dessin : la voix lui dit ce que c'est.
 
 ---
 
-**Total : 70 phrases au lot 1 et 45 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+**Total : 70 phrases au lot 1 et 46 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
 environ 15 à 20 minutes par lot, pauses comprises.
 
 **Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval

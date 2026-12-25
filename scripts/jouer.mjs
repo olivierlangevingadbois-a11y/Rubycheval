@@ -23,6 +23,54 @@ const clic = (p, ...liste) => p.evaluate((l) => l.forEach((x) => document.queryS
 const cheval = (p) => p.evaluate(() => JSON.parse(localStorage.rubycheval).chevaux[0]);
 const lieu = (p, l) => attendre(p, (l) => document.querySelector('#ui').dataset.lieu === l && !document.querySelector('#voile').classList.contains('ferme'), l);
 const essais = {
+  async balade() {
+    const c = await nouveau(), p = await ouvrir(c, 'nom=Lune&envie=balade');
+    await p.waitForSelector('#bulle.visible', { timeout: 30000 });
+    await clic(p, '#bulle');
+    verif('la bulle « balade » mène dehors', await lieu(p, 'balade'));
+    verif('une main montre quoi faire', await attendre(p, () => document.querySelector('#main').classList.contains('visible')));
+    await p.mouse.click(420, 170);
+    verif('toucher le sol fait avancer le cheval', await attendre(p, () => balade.trajet.v > 0.5 && !document.querySelector('#main').classList.contains('visible')));
+    await clic(p, '#allures button:nth-child(3)');
+    // La suite se joue sans attendre l'affichage : on avance le temps nous-mêmes
+    const r = await p.evaluate(() => {
+      const { trajet: t, tresors, animaux } = balade, dit = new Set(), g = balade.l.cheval().groupe;
+      const jouer = (fin, max = 40) => {
+        for (let s = 0; s < max && !fin(); s += 0.033) {
+          balade.avancer(0.033);
+          dit.add(document.querySelector('#legende').textContent.replaceAll('\u00a0', ' '));
+          if (![g.position.x, g.position.y, g.position.z, g.rotation.y].every(Number.isFinite)) throw new Error('position perdue');
+        }
+        return fin();
+      };
+      const pris = tresors.liste.map((x) => { t.aller(x.x, x.z); return jouer(() => x.pris === 1); });
+      const arc = document.querySelector('#legende').textContent;
+      const vus = animaux.betes.map((b) => { t.aller(b.x, b.z); jouer(() => !t.cible); return jouer(() => b.etat !== 'libre' || b.repos > 0, 20); });
+      t.aller(13, 9);
+      jouer(() => !t.cible);
+      const mouille = g.position.y < -0.2;
+      jouer(() => false, 9);
+      const broute = balade.l.vie().broute || balade.arret > 3.5;
+      t.aller(-2, -13);
+      jouer(() => !t.cible && !t.saut);
+      return { pris: pris.every(Boolean), vus: vus.every(Boolean), arc, mouille, broute, dit: [...dit], fers: document.querySelectorAll('#fers .trouve').length };
+    });
+    verif('tous les trésors se ramassent', r.pris && r.fers === 5, JSON.stringify(r.fers));
+    verif("le dernier fer fait apparaître l'arc-en-ciel", r.arc.includes('arc-en-ciel') || r.dit.some((x) => x.includes('arc-en-ciel')), r.arc);
+    verif('tous les animaux disent bonjour', r.vus && ['lapin', 'canards', 'papillon', 'renard', 'chevreuil'].every((x) => r.dit.some((y) => y.includes(x))), r.dit.join(' · '));
+    verif('il saute, patauge et broute', r.dit.includes('Hop !') && r.mouille && r.broute, JSON.stringify([r.mouille, r.broute]));
+    await p.evaluate(() => { balade.versGrange = true; balade.trajet.aller(-6, -21.6); });
+    verif('la grange ramène à la stalle', await lieu(p, 'stalle'));
+    const x = await cheval(p);
+    verif("la balade nourrit l'amitié", x.amitie >= 17, String(x.amitie));
+    verif('au retour, il a soif', await attendre(p, () => document.querySelector('#bulle').getAttribute('aria-label')?.includes("Seau d'eau")));
+    const droit = await p.evaluate(() => { const g = balade.l.cheval().groupe; return [g.position.length(), g.rotation.x, balade.l.vie().vitesse].every((v) => v === 0); });
+    verif('le cheval est bien remis dans sa stalle', droit);
+    await clic(p, '#balade');
+    verif('on peut repartir aussitôt', await lieu(p, 'balade') && (await p.locator('#fers .trouve').count()) === 0);
+    await p.evaluate(() => dispatchEvent(new Event('retour')));
+    verif('le bouton retour de la tablette ramène aussi', await lieu(p, 'stalle'));
+  },
   async creation() {
     const c = await nouveau(), p = await ouvrir(c, '');
     verif('sans cheval, le jeu commence par la création', await lieu(p, 'pre') && !(await p.locator('#maison').isVisible()));

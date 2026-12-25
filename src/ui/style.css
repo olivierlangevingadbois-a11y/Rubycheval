@@ -122,9 +122,72 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 #outils { touch-action: none; gap: 2.6vmin; }
 #outils button { --cote: clamp(68px, 16vmin, 136px); touch-action: none; }
 
-#ui:not([data-lieu='stalle']) .stalle, #ui:not([data-lieu='pre'], [data-lieu='sellerie']) .atelier { display: none; }
+#ui:not([data-lieu='stalle']) .stalle, #ui:not([data-lieu='pre'], [data-lieu='sellerie']) .atelier, #ui:not([data-lieu='balade']) .balade,
+#ui:is([data-lieu='stalle'], [data-lieu='']) #maison { display: none; }
 .carre { position: fixed; left: max(16px, env(safe-area-inset-left)); top: 16px; }
 .carre.deux { top: calc(var(--cote) + 34px); }
+
+/* Partir en balade : la porte vers dehors */
+.rond {
+  --taille: clamp(84px, 20vmin, 164px);
+  position: fixed;
+  right: max(20px, env(safe-area-inset-right));
+  top: 45%;
+  width: var(--taille);
+  height: var(--taille);
+  margin-top: calc(var(--taille) / -2);
+  border-radius: 50%;
+  border: 6px solid var(--creme);
+  background: var(--creme);
+  box-shadow: 0 6px 0 rgb(91 53 36 / 0.32);
+  transition: transform 0.15s;
+}
+.rond svg { width: 100%; height: 100%; display: block; }
+.rond:active { transform: translateY(4px) scale(0.95); }
+
+/* En balade */
+#allures {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2.6vmin;
+}
+#allures button {
+  --cote: clamp(68px, 15vmin, 128px);
+  position: relative;
+  width: var(--cote);
+  height: var(--cote);
+  border-radius: 50%;
+  border: 5px solid var(--creme);
+  background: #a9dcf5 center / cover;
+  box-shadow: 0 5px 0 rgb(91 53 36 / 0.32);
+  transition: transform 0.15s;
+}
+#allures button[aria-pressed='true'] { border-color: var(--rose); transform: scale(1.1); }
+#allures svg { position: absolute; left: 50%; bottom: -8%; width: 74%; height: 34%; transform: translateX(-50%); }
+#allures path { fill: none; stroke: #fff; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; }
+#allures path + path { stroke: #4fb06a; stroke-width: 9; }
+#fers { position: fixed; right: max(16px, env(safe-area-inset-right)); top: 16px; display: flex; gap: 0.8vmin; pointer-events: none; }
+#fers svg { width: clamp(30px, 7.4vmin, 62px); aspect-ratio: 1; filter: drop-shadow(0 2px 0 rgb(91 53 36 / 0.35)); }
+#fers path { fill: none; stroke: rgb(255 248 234 / 0.75); stroke-width: 17; stroke-linecap: round; }
+#fers .trouve path { stroke: #ffc02e; }
+#main {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: clamp(76px, 17vmin, 140px);
+  aspect-ratio: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+#main.visible { opacity: 1; }
+#main path { fill: #fff8ea; stroke: var(--brun); stroke-width: 4; stroke-linejoin: round; animation: taper 1.1s ease-in-out infinite; transform-origin: 60% 100%; }
+#main circle { fill: none; stroke: #fff; stroke-width: 5; animation: onde 1.1s ease-out infinite; transform-origin: 38px 14px; }
+@keyframes taper { 50% { transform: scale(0.9) rotate(-5deg); } }
+@keyframes onde { 0%, 35% { transform: scale(0.4); opacity: 0; } 50% { opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
 
 /* Création guidée : une seule chose à la fois, avec de grosses flèches */
 [data-guide] #themes, [data-guide] #maison { display: none; }
@@ -205,6 +268,9 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 }
 #legende.visible { opacity: 1; }
 
+/* En balade, le bas de l'écran montre le cheval et le sol */
+[data-lieu='balade'] #legende { bottom: auto; top: calc(var(--cote) + 28px); }
+
 #amitie {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
@@ -237,7 +303,7 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 #bulle::before, #bulle::after { content: ''; position: absolute; border-radius: 50%; background: var(--creme); }
 #bulle::before { width: 24%; height: 24%; left: 3%; bottom: -10%; }
 #bulle::after { width: 12%; height: 12%; left: -8%; bottom: -24%; }
-#bulle img, #bulle svg { position: absolute; inset: 8%; width: 84%; height: 84%; border-radius: 50%; }
+#bulle img, #bulle svg { overflow: hidden; position: absolute; inset: 8%; width: 84%; height: 84%; border-radius: 50%; }
 
 #mesures {
   position: fixed;
@@ -252,5 +318,5 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #accueil:not(:disabled) #jouer, #suivant { animation: none; }
+  #accueil:not(:disabled) #jouer, #suivant, #main path, #main circle { animation: none; }
 }

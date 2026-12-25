@@ -21,7 +21,7 @@ const FICHIERS: Record<Silhouette, string> = { cheval: urlCheval, poney: urlPone
 const moules = {} as Record<Silhouette, Moule>;
 
 /** L'aperçu en une seule page contient les fichiers en base64, sans rien à télécharger. */
-async function lireFichier(url: string): Promise<ArrayBuffer> {
+export async function lireFichier(url: string): Promise<ArrayBuffer> {
   if (!url.startsWith('data:')) return (await fetch(url)).arrayBuffer();
   return Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (x) => x.charCodeAt(0)).buffer;
 }
@@ -181,6 +181,8 @@ export interface Cheval {
   salete(): number;
   /** Premier point du corps touché par un rayon (repère du cheval), ou rien. */
   viser(origine: THREE.Vector3, direction: THREE.Vector3): { point: V3; normale: V3 } | null;
+  /** Pendant la balade, seul le corps fait de l'ombre : la tablette a déjà beaucoup à dessiner. */
+  ombreLegere(oui: boolean): void;
   liberer(): void;
 }
 
@@ -387,6 +389,12 @@ export function construireCheval(apparence: Apparence): Cheval {
     });
     montrerDos(dosVisible);
   };
+  const ombreLegere = (oui: boolean) => groupe.traverse((o) => {
+    if (o === corps || !(o as THREE.Mesh).isMesh) return;
+    if (oui) o.userData.ombre ??= o.castShadow;
+    o.castShadow = !oui && (o.userData.ombre ?? o.castShadow);
+    if (!oui) delete o.userData.ombre;
+  });
   const montrerDos = (v: boolean) => {
     dosVisible = v;
     for (const x of tenue) if (x.dos) x.m.visible = v;
@@ -395,7 +403,7 @@ export function construireCheval(apparence: Apparence): Cheval {
   equiper(apparence);
 
   return {
-    groupe, os, paupieres, ailes, anatomie: a, habiller, equiper, montrerDos, salir, brosser, viser,
+    groupe, os, paupieres, ailes, anatomie: a, habiller, equiper, montrerDos, ombreLegere, salir, brosser, viser,
     salete: () => (depart ? total() / depart : 0),
     liberer() {
       tenue.forEach((x) => jeter(x.m));

@@ -15,7 +15,7 @@ let efface = 0;
 /** Dit une phrase, et l'affiche en grosses lettres. */
 export function dire(code: CodePhrase) {
   const legende = document.getElementById('legende')!;
-  legende.textContent = PHRASES[code];
+  legende.textContent = PHRASES[code].replace(/ ([!?])/g, '\u00a0$1'); // jamais de « ! » seul à la ligne
   legende.classList.add('visible');
   clearTimeout(efface);
   efface = window.setTimeout(() => legende.classList.remove('visible'), 3200);
