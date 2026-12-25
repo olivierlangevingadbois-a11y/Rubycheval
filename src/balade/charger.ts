@@ -14,7 +14,7 @@ const teindre = (g: THREE.BufferGeometry, teinte: string) => {
   g.deleteAttribute('uv');
   return g;
 };
-const boule = ({ p, r, teinte, plat }: Point) => teindre(new THREE.SphereGeometry(r, plat ? 8 : 10, plat ? 5 : 8).scale(1, plat ? 0.4 : 1, 1).rotateZ(plat ? -p[0] * 7 : 0).translate(...p), teinte);
+const boule = ({ p, r, teinte, plat, pique }: Point) => pique ? teindre(new THREE.ConeGeometry(r, r * 5, 4).translate(0, r * 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...pique).normalize())).translate(...p), teinte) : teindre(new THREE.SphereGeometry(r, plat ? 8 : 10, plat ? 5 : 8).scale(1, plat ? 0.4 : 1, 1).rotateZ(plat ? -p[0] * 7 : 0).translate(...p), teinte);
 
 export async function chargerBetes() {
   const f = await lireFichier(url);

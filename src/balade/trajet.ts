@@ -1,7 +1,7 @@
 // Comment le cheval se déplace en balade : il va où Ruby touche, contourne les arbres et
 // saute tout seul ce qui se trouve sur son chemin.
 
-import { BARRIERES, RAYON, RONDS, ecart, projeter, type Barriere, type P2 } from './relief';
+import { ecart, projeter, type Barriere, type P2, type Terrain } from './relief';
 
 export type Allure = 0 | 1 | 2;
 /** Pas, trot, galop, en mètres par seconde. */
@@ -14,6 +14,7 @@ const tourVers = (de: number, vers: number) => {
 interface Saut { t: number; duree: number; de: P2; vers: P2; capDe: number; capVers: number; haut: number; genre: Barriere['genre'] }
 
 export class Trajet {
+  constructor(public terrain: Terrain) {}
   x = 0;
   z = 0;
   /** Direction du cheval : 0 regarde vers +z. */
@@ -44,7 +45,7 @@ export class Trajet {
   /** Va vers ce point, ou au plus près s'il tombe sur un arbre, un tronc ou hors du pré. */
   aller(x: number, z: number) {
     for (let k = 0; k < 3; k++) {
-      for (const s of BARRIERES) {
+      for (const s of this.terrain.barrieres) {
         // Toucher un tronc ou le ruisseau veut dire « saute ! » : on vise juste derrière
         const p = projeter(s.a, s.b, x, z), marge = s.demi + 1;
         if (p.d >= marge) continue;
@@ -53,15 +54,14 @@ export class Trajet {
         x = p.x + nx * marge * pres;
         z = p.z + nz * marge * pres;
       }
-      for (const c of RONDS) {
+      for (const c of this.terrain.ronds) {
         const d = ecart(x, z, c.x, c.z), r = c.r + 0.15;
         if (d >= r) continue;
         const a = d > 0.05 ? Math.atan2(x - c.x, z - c.z) : Math.atan2(this.x - c.x, this.z - c.z);
         x = c.x + Math.sin(a) * r;
         z = c.z + Math.cos(a) * r;
       }
-      const d = Math.hypot(x, z), max = RAYON - 0.8;
-      if (d > max) [x, z] = [(x / d) * max, (z / d) * max];
+      [x, z] = this.terrain.borner(x, z, 0.8);
     }
     if (!this.cible || ecart(x, z, ...this.cible) > 0.5) {
       this.mieux = Infinity;
@@ -122,7 +122,7 @@ export class Trajet {
 
   /** Direction libre la plus proche de celle du but. */
   private route(but: number, d: number) {
-    const pres = RONDS.filter((c) => ecart(this.x, this.z, c.x, c.z) < 5 + c.r);
+    const pres = this.terrain.ronds.filter((c) => ecart(this.x, this.z, c.x, c.z) < 5 + c.r);
     if (!pres.length) return but;
     const long = Math.min(d, 4.5);
     let mieux = but, cout = Infinity;
@@ -144,7 +144,7 @@ export class Trajet {
   private sauter() {
     const long = 1.15 + this.v * 0.1, sx = Math.sin(this.cap), sz = Math.cos(this.cap);
     const [bx, bz] = this.cible!;
-    for (const s of BARRIERES) {
+    for (const s of this.terrain.barrieres) {
       const n = this.cote(s, this.x, this.z);
       const avance = -(sx * n[0] + sz * n[1]); // à quel point il va vers la barrière
       if (avance < 0.12) continue;
@@ -167,24 +167,20 @@ export class Trajet {
 
   /** Jamais dans un arbre, sur un tronc ni hors du pré. */
   private repousser() {
-    for (const c of RONDS) {
+    for (const c of this.terrain.ronds) {
       const d = ecart(this.x, this.z, c.x, c.z), r = c.r - 0.08;
       if (d >= r) continue;
       const k = r / (d || 1);
       this.x = c.x + (d ? (this.x - c.x) * k : r);
       this.z = c.z + (this.z - c.z) * k;
     }
-    for (const s of BARRIERES) {
+    for (const s of this.terrain.barrieres) {
       const p = projeter(s.a, s.b, this.x, this.z), r = s.demi + 0.25;
       if (p.d >= r) continue;
       const [nx, nz] = p.d > 0.01 ? [(this.x - p.x) / p.d, (this.z - p.z) / p.d] : this.cote(s, this.x, this.z);
       this.x = p.x + nx * r;
       this.z = p.z + nz * r;
     }
-    const d = Math.hypot(this.x, this.z);
-    if (d > RAYON) {
-      this.x *= RAYON / d;
-      this.z *= RAYON / d;
-    }
+    [this.x, this.z] = this.terrain.borner(this.x, this.z);
   }
 }

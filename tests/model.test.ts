@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { PHRASES } from '../src/data/phrases';
 import { niveau, progres, seuil } from '../src/model/amitie';
 import { AU_HASARD, Envies, ENVIES_PAR_PARTIE } from '../src/model/envies';
-import { AUTOCOLLANTS } from '../src/data/autocollants';
+import { AUTOCOLLANTS, PAGE } from '../src/data/autocollants';
+import { LIEUX } from '../src/data/lieux';
 import { ACCESSOIRES } from '../src/data/accessoires';
 import { MAX_CHEVAUX, prochain, visite, visiteur } from '../src/model/ecurie';
+import { aDecouvrir, avance, ouverts } from '../src/model/lieux';
 import { MAX_PHOTOS, Photos } from '../src/model/photos';
 import type { Coffre } from '../src/model/coffre';
 import { coder, decoder, lirePartie, nouvellePartie, charger, plusRecente } from '../src/model/sauvegarde';
@@ -143,10 +145,37 @@ describe('écurie', () => {
   });
 });
 
+describe('chemins de balade', () => {
+  it("s'ouvrent un à un avec l'amitié de tous les chevaux, jamais en même temps qu'un cheval arrive", () => {
+    const p = nouvellePartie();
+    Object.assign(p.chevaux[0], { nom: 'Lune', amitie: 0 });
+    p.chevaux.push({ ...visiteur(p), nom: 'Ami', amitie: 0 });
+    const arrivees: number[] = [];
+    for (let a = 0, n = 1; a <= 130; a++) {
+      p.chevaux[a % 2].amitie++;
+      if (ouverts(p).length > n) arrivees.push(a + 1);
+      n = ouverts(p).length;
+    }
+    expect(arrivees).toEqual(LIEUX.slice(1).map((l) => l.seuil));
+    for (const s of arrivees) for (let k = 1; k < 6; k++) expect(Math.abs(s - seuil(k))).toBeGreaterThan(6);
+    expect(LIEUX.map((l) => avance(p, l))).toEqual([1, 1, 1, 1]);
+  });
+  it('un lieu est une surprise jusqu’à la première visite', () => {
+    const p = nouvellePartie(), foret = LIEUX[1];
+    expect(aDecouvrir(p, foret)).toBe(false);
+    p.chevaux[0].amitie = foret.seuil;
+    expect(LIEUX.map((l) => aDecouvrir(p, l))).toEqual([false, true, false, false]);
+    p.autocollants.push('foret');
+    expect(aDecouvrir(p, foret)).toBe(false);
+  });
+});
+
 describe('album', () => {
   it('a un autocollant pour chaque sorte d’accessoire, sans doublon', () => {
     const ids: string[] = AUTOCOLLANTS.map((a) => a.id);
-    expect(new Set(ids).size).toBe(30);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toHaveLength(PAGE + 12); // trente, puis trois rangées de quatre
+    for (const l of LIEUX) if (l.id !== 'pre') expect(ids.slice(PAGE)).toContain(l.id);
     for (const { place } of ACCESSOIRES) if (place !== 'tresses' && place !== 'licol') expect(ids).toContain(place);
     expect(lirePartie(JSON.stringify({ ...nouvellePartie(), autocollants: ['pomme', 'pomme', 4] })).autocollants).toEqual(['pomme']);
   });

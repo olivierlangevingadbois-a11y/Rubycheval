@@ -260,6 +260,29 @@ export function oiseau() {
   for (let i = 0; i < n; i++) goutte(t + i * 0.14, h * (1 + 0.12 * (i % 2)), h * (1.25 - 0.3 * (i % 2)), 0.09, 0.075);
 }
 
+/** Le hibou : « hou, hou-ou ». */
+export function hou() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01;
+  goutte(t, 370, 410, 0.26, 0.2);
+  goutte(t + 0.42, 380, 420, 0.16, 0.18);
+  goutte(t + 0.62, 420, 340, 0.42, 0.22);
+}
+
+/** Une vague qui arrive, puis se retire. */
+export function vague() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01, k = 0.8 + Math.random() * 0.4;
+  froissement(t, 2.6, 520 * k, 0.17, 0.4);
+  froissement(t + 1.5, 2.2, 1500 * k, 0.07, 0.4);
+}
+
+/** Un petit souffle de vent dans la montagne. */
+export function vent() {
+  if (!ctx) return;
+  froissement(ctx.currentTime + 0.01, 3.2, 340 + Math.random() * 160, 0.12, 1.6);
+}
+
 /** La mousse qui gonfle : de toutes petites bulles. */
 export function mousser() {
   if (!ctx) return;

@@ -11,12 +11,14 @@ import { anatomie } from './cheval/anatomie';
 import { chargerMoules, construireCheval, type Cheval } from './cheval/construire';
 import { accessoire, type IdAccessoire } from './data/accessoires';
 import type { IdAutocollant } from './data/autocollants';
+import { LIEUX, type IdLieu } from './data/lieux';
 import type { CodePhrase } from './data/phrases';
 import { robe, ROBES, type Apparence, type Silhouette } from './data/robes';
 import { niveau, POINTS } from './model/amitie';
 import { coffre } from './model/coffre';
 import { MAX_CHEVAUX, prochain, visite, visiteur } from './model/ecurie';
 import { Envies, ENVIES, type Envie, type Soin } from './model/envies';
+import { aDecouvrir, avance, ouvert, ouverts } from './model/lieux';
 import { Photos } from './model/photos';
 import { charger, sauver } from './model/sauvegarde';
 import { construireCour, type Cour } from './monde/cour';
@@ -24,7 +26,7 @@ import { Particules } from './monde/particules';
 import { construirePre, type Decor } from './monde/pre';
 import { construireSellerie } from './monde/sellerie';
 import { construireStalle, type Stalle } from './monde/stalle';
-import { construireStudio, TOILES, vignette, type StudioPhoto } from './monde/toiles';
+import { construireStudio, peindreVignette, TOILES, vignette, type StudioPhoto } from './monde/toiles';
 import { NIVEAUX, Qualite } from './qualite';
 import { photographierObjets, type NomObjet } from './soins/objets';
 import { Crottins, GESTES } from './soins/gestes';
@@ -32,17 +34,18 @@ import { Soins } from './soins/soins';
 import { creerStudio } from './studio';
 import { Album, montrerGain } from './ui/album';
 import { installerAllures, montrerFers, montrerMain } from './ui/balade';
+import { cheminsOuverts, fermerChemins, montrerChemins } from './ui/chemins';
 import { montrerBoxes, placerBoxes, type Box } from './ui/cour';
 import { Panneau } from './ui/panneau';
 import { installerParents } from './ui/parents';
 import { battreCoeur, installerOutils, montrerAmitie, montrerEnvie, trouverOutil } from './ui/stalle';
 import { POSES, themesLook, themesPhoto, themesSellerie, type Changement, type Portraits } from './ui/themes';
-import { decouperCheval, detourer, vignetteAutocollant } from './ui/vignettes';
+import { decouperCheval, detourer, rondeLieu, vignetteAutocollant } from './ui/vignettes';
 import { Vue } from './vue';
 
 // Options de vérification : ?q=0 (qualité fixe), ?robe=…&criniere=…&silhouette=…&angle=…&zoom=…,
 // ?photos=0 (boutons sans image), ?envie=carotte (première envie), ?avance=5 (secondes d'animation),
-// ?lieu=stalle|pre|sellerie|balade|cour|photo, ?ou=x,z,direction et ?allure=0|1|2 (en balade), ?nom=…, ?marques=liste,balzanes, ?porte=selle,bonnet&teinte=bleu,
+// ?lieu=stalle|pre|sellerie|balade|cour|photo, ?chemin=pre|foret|plage|neige, ?ou=x,z,direction et ?allure=0|1|2 (en balade), ?nom=…, ?marques=liste,balzanes, ?porte=selle,bonnet&teinte=bleu,
 // ?rapide (rattrape le temps perdu quand l'ordinateur de vérification est lent)
 const options = new URLSearchParams(location.search);
 const partie = await charger();
@@ -333,18 +336,43 @@ let promenade = 0;
 function preparerBalade() {
   if (balade) return;
   balade = new Balade({ scene, camera, particules, cheval: () => cheval, vie: () => vie, gagner: gagnerEnBalade, premier, fers: montrerFers, rentrer: rentrerDeBalade });
+  preparerLieu('pre');
+  if (options.has('rapide')) Object.assign(window, { balade }); // pour scripts/jouer.mjs
+}
+
+/** Met en place un lieu de balade. La première fois, il faut le construire. */
+function preparerLieu(id: IdLieu) {
+  const neuf = balade.preparer(id);
   decors.balade = balade.decor;
   regler(balade.decor);
+  if (!neuf) return;
   const avant = lieu, champ = camera.fov;
   montrerLieu('balade');
   rendu.compile(scene, camera);
   montrerLieu(avant);
   camera.fov = champ;
-  if (options.has('rapide')) Object.assign(window, { balade }); // pour scripts/jouer.mjs
 }
 
+const imagesLieux: Record<string, string> = {};
+/** « Où veux-tu aller ? » Tant qu'il n'y a que le pré, on y va tout droit. */
 function partirEnBalade() {
   if (lieu === 'balade') return;
+  const chemin = options.get('chemin') as IdLieu | null;
+  if (chemin || ouverts(partie).length === 1) return versBalade(chemin ?? 'pre');
+  note(4);
+  dire('bal-02');
+  soins.ranger();
+  montrerChemins(
+    LIEUX.map((l) => ({ ...l, image: (imagesLieux[l.id] ??= peindreVignette(l.toile, 440).toDataURL('image/jpeg', 0.85)), ouvert: ouvert(partie, l), nouveau: aDecouvrir(partie, l), plein: avance(partie, l) })),
+    (c) => {
+      if (c.ouvert) return versBalade(c.id);
+      note(0);
+      dire('bal-31');
+    },
+  );
+}
+
+function versBalade(id: IdLieu) {
   preparerBalade();
   note(4);
   allerA('balade', () => {
@@ -352,7 +380,10 @@ function partirEnBalade() {
     balade.entrer(allure, options.has('ou') ? { x, z, cap } : undefined);
     allures.montrer(allure);
     promenade = 0;
-    dire('bal-03');
+    dire(LIEUX.find((l) => l.id === id)!.voix);
+  }, () => {
+    fermerChemins();
+    preparerLieu(id);
   });
 }
 
@@ -368,6 +399,8 @@ function rentrerDeBalade() {
     attente = 4.5;
     dire('bal-19');
     premier('balade');
+    if (balade.lieu !== 'pre') premier(balade.lieu);
+    guetterVisite();
   });
 }
 
@@ -690,7 +723,7 @@ function premier(id: IdAutocollant) {
   gains.push({ voix: 'rec-01', image: () => vignetteAutocollant(decouper, id, true) });
 }
 
-let annonce = visite(partie);
+let annonce = visite(partie), chemins = ouverts(partie).length;
 /** Un cheval de plus peut-il arriver ? On le dit une seule fois, puis le bouton de la cour brille. */
 function guetterVisite() {
   const la = visite(partie);
@@ -700,6 +733,14 @@ function guetterVisite() {
     gains.push({ voix: 'rec-05', image: async () => detourer(decouperCheval(decouper, visiteur(partie))) });
   }
   annonce = la;
+  // Un chemin de balade de plus ?
+  const n = ouverts(partie).length;
+  $('balade').toggleAttribute('data-cadeau', LIEUX.some((l) => aDecouvrir(partie, l)));
+  for (const { toile } of LIEUX.slice(chemins, n)) {
+    if (!gains.length) prochainGain = Math.max(prochainGain, 2.2);
+    gains.push({ voix: 'rec-06', image: async () => detourer(rondeLieu(toile)) });
+  }
+  chemins = n;
 }
 
 function montrerGains(dt: number) {
@@ -781,6 +822,7 @@ const versStalle = () => {
   if (parents.open) return parents.close();
   if (album.ouvert) return album.reculer();
   if (panneau.guide) return panneau.avancer(-1);
+  if (cheminsOuverts()) return note(0), fermerChemins();
   if (nuit.t >= 0) return lever();
   if (!ami.nom || $('ui').dataset.lieu === '') return;
   if (lieu === 'stalle' || lieu === 'photo') return versCour();
@@ -892,7 +934,7 @@ async function demarrer() {
     decors[lieu].avancer(t / 1000);
     if (lieu === 'stalle' && $('accueil').classList.contains('parti')) {
       avancerNuit(dt);
-      if (nuit.t < 0 && !envies.actuelle && !soins.occupe && !gains.length && prochainGain < 0 && (attente -= dt) < 0) nouvelleEnvie();
+      if (nuit.t < 0 && !envies.actuelle && !soins.occupe && !cheminsOuverts() && !gains.length && prochainGain < 0 && (attente -= dt) < 0) nouvelleEnvie();
       placerBulle();
       const ou = soins.indice(indice)?.project(camera);
       if (ou) montrerMain(((ou.x + 1) / 2) * innerWidth, ((1 - ou.y) / 2) * innerHeight);

@@ -2,7 +2,7 @@
 
 import { note, plop } from '../audio/bruitages';
 import { dire } from '../audio/voix';
-import { AUTOCOLLANTS, type IdAutocollant } from '../data/autocollants';
+import { AUTOCOLLANTS, PAGE, type IdAutocollant } from '../data/autocollants';
 import type { Photos } from '../model/photos';
 import type { Partie } from '../model/sauvegarde';
 import type { Studio } from '../studio';
@@ -13,6 +13,8 @@ type Page = 'autocollants' | 'photos';
 
 export class Album {
   ouvert = false;
+  /** Double page d'autocollants ouverte : la première, ou celle des lieux de balade. */
+  private feuille = 0;
   private aRemplir: { b: HTMLButtonElement; id: IdAutocollant; gagne: boolean }[] = [];
 
   constructor(private partie: () => Partie, private photos: Photos, private decouper: Studio['decouper'], private prendrePhoto: () => void) {
@@ -22,12 +24,19 @@ export class Album {
         note(p === 'photos' ? 3 : 1);
         this.montrer(p);
       };
+    $('tourner').onclick = () => {
+      this.feuille = 1 - this.feuille;
+      note(this.feuille ? 4 : 2);
+      this.montrer('autocollants');
+      $('livre').animate([{ transform: `perspective(1600px) rotateY(${this.feuille ? 24 : -24}deg)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'ease-out' });
+    };
     $('agrandie').onclick = (e) => { if (e.target === $('agrandie')) this.reduire(); };
     $('reduire').onclick = () => this.reduire();
   }
 
   ouvrir(page: Page = 'autocollants') {
     this.ouvert = true;
+    this.feuille = 0;
     $('ui').toggleAttribute('data-album', true);
     this.montrer(page);
   }
@@ -52,12 +61,14 @@ export class Album {
 
   private montrer(page: Page) {
     for (const p of ['autocollants', 'photos'] as const) $(`onglet-${p}`).setAttribute('aria-pressed', String(p === page));
-    $('livre').className = page;
+    $('livre').className = page === 'autocollants' && this.feuille ? 'autocollants lieux' : page;
+    $('tourner').hidden = page === 'photos';
+    $('tourner').toggleAttribute('data-retour', !!this.feuille);
     $('livre').scrollTop = 0;
     if (page === 'photos') return this.montrerPhotos();
     const gagnes = this.partie().autocollants;
     this.aRemplir = [];
-    $('livre').replaceChildren(...AUTOCOLLANTS.map(({ id, nom, voix }) => {
+    $('livre').replaceChildren(...(this.feuille ? AUTOCOLLANTS.slice(PAGE) : AUTOCOLLANTS.slice(0, PAGE)).map(({ id, nom, voix }) => {
       const b = document.createElement('button'), gagne = gagnes.includes(id);
       b.setAttribute('aria-label', gagne ? nom : `${nom} : à trouver`);
       b.onclick = () => {

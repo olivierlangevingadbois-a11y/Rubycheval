@@ -11,8 +11,10 @@ import { construireCheval } from '../cheval/construire';
 import { matiere } from '../cheval/matiere';
 import type { IdAccessoire } from '../data/accessoires';
 import type { IdAutocollant } from '../data/autocollants';
+import { LIEUX } from '../data/lieux';
 import type { Apparence } from '../data/robes';
 import { uni } from '../monde/pre';
+import { peindreVignette } from '../monde/toiles';
 import { photographierObjet, type NomObjet } from '../soins/objets';
 import { COTE_DECOUPE, type Studio } from '../studio';
 
@@ -22,6 +24,15 @@ const $ = (id: string) => document.getElementById(id)!;
 const objet = (n: NomObjet): Source => (d) => photographierObjet((o, tour) => d(o, tour), n);
 const porter = (id: IdAccessoire): Source => (d) => photographierAccessoire((o, tour) => d(o, tour), id, 'rose', anatomie('cheval'));
 const bete = (e: Parameters<typeof monterBete>[0], tour = -0.65): Source => (d) => d(monterBete(e).groupe, [0.12, tour, 0]);
+/** L'image ronde d'un lieu de balade. */
+export function rondeLieu(peinture: string) {
+  const k = toile(), c = k.getContext('2d')!;
+  c.beginPath();
+  c.arc(COTE_DECOUPE / 2, COTE_DECOUPE / 2, COTE_DECOUPE * 0.48, 0, 7);
+  c.clip();
+  c.drawImage(peindreVignette(peinture, COTE_DECOUPE), 0, 0);
+  return k;
+}
 /** Pièces colorées, réunies en un seul objet. */
 const pieces = (l: THREE.BufferGeometry[], options: THREE.MeshStandardMaterialParameters = {}) =>
   new THREE.Mesh(mergeGeometries(l.map((g) => (g.deleteAttribute('uv'), g.index ? g.toNonIndexed() : g))), matiere({ vertexColors: true, roughness: 0.5, ...options }));
@@ -55,6 +66,8 @@ const SOURCES: Record<IdAutocollant, Source> = {
   photo: () => APPAREIL,
   papillon: () => PAPILLON,
   lapin: bete('lapin'), canard: bete('canard', -0.9), renard: bete('renard'), faon: bete('faon'),
+  foret: () => rondeLieu('foret'), plage: () => rondeLieu('plage'), neige: () => rondeLieu('neige'),
+  ecureuil: bete('ecureuil', -0.95), herisson: bete('herisson', -0.9), hibou: bete('hibou', -0.35), crabe: bete('crabe', -0.25), tortue: bete('tortue', -0.8), dauphin: bete('dauphin', -1.15), manchot: bete('manchot', -0.45), renne: bete('renne', -0.75), bonhomme: bete('bonhomme', -0.4),
   fer: (d) => d(pieces([formeFer()], { roughness: 0.25, emissive: '#a35c00', emissiveIntensity: 0.4 }), [0, -0.45, 0.1]),
   saut(d) {
     const l = [-0.62, 0.62].flatMap((x) => [cylindre(0.07, 0.95, x, 0.475, '#fff8ea'), uni(new THREE.SphereGeometry(0.1, 14, 10).translate(x, 0.99, 0), '#ffc94a'), uni(new THREE.BoxGeometry(0.12, 0.08, 0.5).translate(x, 0.04, 0), '#fff8ea')]);
@@ -113,6 +126,14 @@ function silhouette(image: CanvasImageSource) {
   return k;
 }
 
+/** Un lieu à découvrir : son image toute pâle. */
+function palir(image: CanvasImageSource) {
+  const k = silhouette(image), c = k.getContext('2d')!, t = COTE_DECOUPE - MARGE * 2;
+  c.globalAlpha = 0.28;
+  c.drawImage(image, MARGE, MARGE, t, t);
+  return k;
+}
+
 const depuisSvg = (dessin: string) =>
   new Promise<HTMLImageElement>((ok, non) => {
     const i = new Image(COTE_DECOUPE, COTE_DECOUPE);
@@ -127,7 +148,7 @@ export async function vignetteAutocollant(d: Studio['decouper'], id: IdAutocolla
   const cle = `${id}/${gagne}`;
   if (!faits.has(cle)) {
     const s = SOURCES[id](d), image = typeof s === 'string' ? await depuisSvg(s) : s;
-    faits.set(cle, gagne ? detourer(image) : silhouette(image));
+    faits.set(cle, gagne ? detourer(image) : LIEUX.some((l) => l.id === id) ? palir(image) : silhouette(image));
   }
   return faits.get(cle)!;
 }

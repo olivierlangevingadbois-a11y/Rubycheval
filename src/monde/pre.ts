@@ -36,8 +36,8 @@ export const uni = (g: THREE.BufferGeometry, bas: string, haut = bas) => {
   return colorer(g, (p) => c.copy(a).lerp(h, (p.y - b.min.y) / (b.max.y - b.min.y || 1)));
 };
 
-export function arbre(r: ReturnType<typeof des>, detail = 2) {
-  const vert = r() < 0.5 ? ['#4f9e4b', '#9bd46a'] : ['#3f9358', '#86cf7e'];
+export function arbre(r: ReturnType<typeof des>, detail = 2, teintes?: [string, string]) {
+  const vert = teintes ?? (r() < 0.5 ? ['#4f9e4b', '#9bd46a'] : ['#3f9358', '#86cf7e']);
   const h = r(1.1, 1.6);
   const pieces = [uni(new THREE.CylinderGeometry(0.13, 0.2, h, 8).translate(0, h / 2, 0), '#7a4f35', '#94654a')];
   for (const [x, y, z, s] of [[0, 0.75, 0, 1], [0.62, 0.35, 0.15, 0.68], [-0.6, 0.4, -0.1, 0.72], [0.05, 0.3, 0.6, 0.66], [0, 0.35, -0.6, 0.64]]) {
@@ -68,14 +68,14 @@ export function planter(groupe: THREE.Group, g: THREE.BufferGeometry, mat: THREE
   });
 }
 
-export function creerCiel() {
+export function creerCiel(haut = CIEL_HAUT, bas = CIEL_BAS) {
   return new THREE.Mesh(
     new THREE.SphereGeometry(60, 24, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: { haut: { value: new THREE.Color(CIEL_HAUT) }, bas: { value: new THREE.Color(CIEL_BAS) } },
+      uniforms: { haut: { value: new THREE.Color(haut) }, bas: { value: new THREE.Color(bas) } },
       vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
       fragmentShader: `varying float h; uniform vec3 haut, bas;
         void main(){ gl_FragColor = vec4(mix(bas, haut, smoothstep(0.0, 0.55, h)), 1.);
@@ -117,9 +117,9 @@ export function creerNuages(r: ReturnType<typeof des>) {
   return nuages;
 }
 
-export function creerLumieres(groupe: THREE.Group) {
-  groupe.add(new THREE.HemisphereLight('#dff1ff', '#9fc47a', 1.75));
-  const soleil = new THREE.DirectionalLight('#fff0d6', 2.5);
+export function creerLumieres(groupe: THREE.Group, l: { ciel?: string; sol?: string; force?: number; soleil?: string; forceSoleil?: number } = {}) {
+  groupe.add(new THREE.HemisphereLight(l.ciel ?? '#dff1ff', l.sol ?? '#9fc47a', l.force ?? 1.75));
+  const soleil = new THREE.DirectionalLight(l.soleil ?? '#fff0d6', l.forceSoleil ?? 2.5);
   soleil.position.set(3.4, 6, 3.2);
   soleil.castShadow = true;
   soleil.shadow.mapSize.set(1024, 1024);

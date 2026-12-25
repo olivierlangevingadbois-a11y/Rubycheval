@@ -280,8 +280,9 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0 à 6 sont faites. Ruby peut créer ses chevaux, en prendre soin de toutes les
-façons prévues, partir en balade, adopter jusqu'à six chevaux et remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
+**État :** les phases 0 à 6 et l'étape 7a sont faites. Ruby peut créer ses chevaux, en prendre soin
+de toutes les façons prévues, partir en balade dans quatre lieux, adopter jusqu'à six chevaux et
+remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
 
 | Phase | Contenu | Taille |
 |---|---|---|
@@ -292,7 +293,10 @@ façons prévues, partir en balade, adopter jusqu'à six chevaux et remplir son 
 | **4. La balade** ✅ | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
 | **5. L'écurie complète** ✅ | Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
 | **6. Plusieurs chevaux et album** ✅ | La grange avec une stalle par cheval. L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
-| **7. Extras** (au choix) | Forêt, plage, neige. Poulain. Spectacle. Mini-jeux (compter, couleurs). Thèmes de saison. | à la carte |
+| **7a. Nouveaux lieux** ✅ | Forêt, plage et montagne enneigée en balade, avec leurs animaux | moyenne |
+| **7b. Poulain** | Un bébé cheval qui suit sa maman | moyenne |
+| **7c. Spectacle et mini-jeux** | Rubans, compter, couleurs | moyenne |
+| **7d. Saisons** | Halloween, Noël, Pâques… en décor de l'écurie | petite |
 
 **Version « cadeau » minimale : phases 0 à 3.** Ruby a son propre cheval en 3D, elle peut le
 créer, le décorer et en prendre soin.
@@ -358,8 +362,8 @@ créer, le décorer et en prendre soin.
 - **Les animaux viennent dire bonjour**, puis suivent le cheval un moment. Aucun ne s'enfuit.
 - **Le retour** se fait par le bouton de l'écurie ou en touchant la grange. Le cheval a alors soif,
   puis aimerait être brossé.
-- **Un seul lieu pour l'instant** : le pré, avec son étang, son ruisseau et son petit bois. Les
-  portails vers la forêt, la plage et la neige sont dans la phase 7.
+- **Un seul lieu à cette étape** : le pré, avec son étang, son ruisseau et son petit bois. La forêt,
+  la plage et la neige sont arrivées à la phase 7.
 - **La mesure des triangles** : 130 000 à 160 000 en balade à la meilleure qualité, un peu plus que
   les 120 000 visés. Le jeu baisse la qualité tout seul si la tablette ralentit.
 
@@ -402,6 +406,25 @@ créer, le décorer et en prendre soin.
   immédiatement dans IndexedDB, et les anciennes parties sont reprises telles quelles.
 - **Des chevaux allégés dans la cour** : environ trois fois moins de triangles, et des ombres
   recalculées une image sur trois.
+
+### Ce que la phase 7 a précisé
+
+La phase 7 se fait en étapes, chacune avec une version jouable. **Étape 7a, les nouveaux lieux :**
+
+- **Un moteur, quatre plans.** Chaque lieu est décrit en une page (eau, chemin, obstacles, arbres,
+  objets) dans `src/balade/plans.ts`, et ses couleurs dans `paysages.ts`. En ajouter un cinquième
+  est rapide.
+- **Mêmes repères partout.** Le départ, la maison et les gestes ne changent pas. Toucher la maison
+  (grange, cabane, cabine de plage ou chalet) ramène toujours à l'écurie.
+- **Les chemins s'ouvrent avec l'amitié totale** : la forêt à 16 points, la plage à 36, la montagne
+  à 64. C'est entre les arrivées de chevaux, pour étaler les surprises. Un chemin ouvert le reste.
+- **« Où veux-tu aller ? »** montre quatre grandes images. Un chemin fermé a un cœur qui se remplit.
+  Tant qu'il n'y a que le pré, on y va directement.
+- **Rien de dangereux.** Le cheval entre dans la mer jusqu'aux genoux, pas plus. L'étang de la
+  montagne est gelé et porte le cheval.
+- **Une deuxième page d'album** avec 12 autocollants : les trois lieux et neuf animaux.
+- **Le même budget de dessin que le pré** : 130 000 à 170 000 triangles selon l'endroit. Chaque lieu
+  se construit à la première visite, derrière le voile.
 
 ## 7. Essayer le jeu sur la tablette
 

@@ -36,7 +36,68 @@ const prendre = async (p, nom) => {
 const libre = (p) => attendre(p, () => !jeu.soins.occupe);
 const dit = (p, texte) => attendre(p, (t) => document.querySelector('#legende').textContent.replaceAll('\u00a0', ' ').includes(t), texte);
 const sauve = (p) => p.evaluate(() => JSON.parse(localStorage.rubycheval));
+/** Visite un lieu de balade : tout ramasser, dire bonjour à tout le monde, faire le tour, rentrer. */
+const visiter = (id, rang, animaux) => async () => {
+  const c = await nouveau();
+  await c.addInitScript(() => localStorage.rubycheval ??= '{"version":1,"actif":"cheval-1","chevaux":[{"id":"cheval-1","nom":"Lune","amitie":66},{"id":"cheval-2","nom":"Biscuit","amitie":0}]}');
+  const p = await ouvrir(c, 'lieu=stalle');
+  await lieu(p, 'stalle');
+  await clic(p, '#balade');
+  await p.locator('#chemins button').nth(rang).click();
+  verif(`${id} : la carte mène au bon endroit`, (await lieu(p, 'balade')) && (await p.evaluate(() => balade.lieu)) === id && !(await p.locator('#chemins').isVisible()));
+  const r = await p.evaluate(() => {
+    const { trajet: t, tresors, animaux } = balade, dit = new Set(), g = balade.l.cheval().groupe;
+    const jouer = (fin, max = 40) => {
+      for (let s = 0; s < max && !fin(); s += 0.033) {
+        balade.avancer(0.033);
+        dit.add(document.querySelector('#legende').textContent.replaceAll('\u00a0', ' '));
+        if (![g.position.x, g.position.y, g.position.z, g.rotation.y].every(Number.isFinite)) throw new Error('position perdue');
+      }
+      return fin();
+    };
+    t.allure = 2;
+    const pris = tresors.liste.map((x) => { t.aller(x.x, x.z); return jouer(() => x.pris === 1); });
+    const vus = animaux.betes.map((b) => { t.aller(b.x, b.z); jouer(() => !t.cible); return jouer(() => b.etat !== 'libre' || b.repos > 0, 20); });
+    const { etang } = t.terrain;
+    t.aller(...(etang ? [etang.x, etang.z] : [2, 32]));
+    jouer(() => !t.cible);
+    const fond = g.position.y;
+    jouer(() => false, 8);
+    for (const i of [30, 80, 130, 175]) { t.aller(...t.terrain.chemin[i % t.terrain.chemin.length]); jouer(() => !t.cible); }
+    return { pris: pris.every(Boolean), vus: vus.every(Boolean), fond, dit: [...dit], fers: document.querySelectorAll('#fers .trouve').length };
+  });
+  verif(`${id} : tous les trésors se ramassent`, r.pris && r.fers === 5, String(r.fers));
+  verif(`${id} : tous les animaux disent bonjour`, r.vus && animaux.every((x) => r.dit.some((y) => y.includes(x))), r.dit.join(' · '));
+  verif(`${id} : il saute, et l'eau est ${id === 'neige' ? 'gelée' : 'peu profonde'}`, r.dit.includes('Hop !') && (id === 'neige' ? Math.abs(r.fond) < 0.05 : r.fond < -0.2 && r.fond > -0.7), String(r.fond));
+  await p.evaluate(() => { balade.versGrange = true; balade.trajet.aller(-6, -21.6); });
+  verif(`${id} : la maison ramène à la stalle`, await lieu(p, 'stalle'));
+  verif(`${id} : les autocollants sont gagnés`, await attendre(p, (id) => JSON.parse(localStorage.rubycheval).autocollants.includes(id), id), (await sauve(p)).autocollants.join());
+  await clic(p, '#balade');
+  verif(`${id} : ce chemin n'est plus une surprise`, !(await p.locator('#chemins button').nth(rang).locator('svg').count()));
+};
 const essais = {
+  foret: visiter('foret', 1, ['écureuil', 'hérisson', 'hibou', 'chevreuil', 'renard']),
+  plage: visiter('plage', 2, ['crabe', 'tortue', 'dauphins']),
+  neige: visiter('neige', 3, ['pingouins', 'renne', 'bonhomme', 'lapin']),
+  async chemins() {
+    const c = await nouveau();
+    await c.addInitScript(() => localStorage.rubycheval ??= '{"version":1,"actif":"cheval-1","chevaux":[{"id":"cheval-1","nom":"Lune","amitie":15},{"id":"cheval-2","nom":"Biscuit","amitie":0}]}');
+    const p = await ouvrir(c, 'lieu=stalle');
+    await lieu(p, 'stalle');
+    await clic(p, '#balade');
+    verif('avec un seul chemin ouvert, on part tout droit dans le pré', (await lieu(p, 'balade')) && (await p.evaluate(() => balade.lieu)) === 'pre');
+    await clic(p, '#maison');
+    await lieu(p, 'stalle');
+    verif("à 16 points d'amitié, la forêt s'ouvre et on le dit", await dit(p, 'Un nouveau chemin est ouvert'));
+    verif('le bouton de balade brille', (await p.locator('#balade[data-cadeau]').count()) === 1);
+    await clic(p, '#balade');
+    const cartes = () => p.evaluate(() => [...document.querySelectorAll('#chemins button')].map((b) => (b.className || (b.innerHTML ? 'nouveau' : 'ouvert'))).join());
+    verif('on choisit où aller', (await p.locator('#chemins').isVisible()) && (await cartes()) === 'ouvert,nouveau,ferme,ferme', await cartes());
+    await p.locator('#chemins button').nth(2).click();
+    verif('un chemin fermé explique comment l’ouvrir', (await dit(p, 'ce chemin va')) && (await p.evaluate(() => document.querySelector('#ui').dataset.lieu)) === 'stalle');
+    await p.evaluate(() => dispatchEvent(new Event('retour')));
+    verif('le bouton retour referme le choix', !(await p.locator('#chemins').isVisible()) && (await p.locator('#balade').isVisible()));
+  },
   async cour() {
     const c = await nouveau();
     await c.addInitScript(() => localStorage.rubycheval ??= '{"version":1,"actif":"cheval-1","chevaux":[{"id":"cheval-1","nom":"Lune","robe":"palomino","amitie":7}]}');
@@ -275,7 +336,7 @@ const essais = {
     verif('au retour, il a soif', await attendre(p, () => document.querySelector('#bulle').getAttribute('aria-label')?.includes("Seau d'eau")));
     const droit = await p.evaluate(() => { const g = balade.l.cheval().groupe; return [g.position.length(), g.rotation.x, balade.l.vie().vitesse].every((v) => v === 0); });
     verif('le cheval est bien remis dans sa stalle', droit);
-    await clic(p, '#balade');
+    await clic(p, '#balade', '#chemins button:nth-child(1)');
     verif('on peut repartir aussitôt', await lieu(p, 'balade') && (await p.locator('#fers .trouve').count()) === 0);
     await p.evaluate(() => dispatchEvent(new Event('retour')));
     verif('le bouton retour de la tablette ramène aussi', await lieu(p, 'stalle'));

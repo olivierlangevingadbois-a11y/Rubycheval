@@ -1,4 +1,5 @@
-// Les autocollants de l'album : un pour chaque « première fois ». L'ordre est celui des pages.
+// Les autocollants de l'album : un pour chaque « première fois ». L'ordre est celui des pages :
+// trente dans la première, le reste (les autres lieux de balade) dans la deuxième.
 // En touchant un autocollant, Ruby réentend la phrase de ce moment-là.
 
 import type { CodePhrase } from './phrases';
@@ -40,7 +41,21 @@ export const AUTOCOLLANTS = [
   { id: 'photo', nom: 'Photo', voix: 'rec-03' },
   { id: 'adoption', nom: 'Nouveau cheval', voix: 'rec-05' },
   { id: 'famille', nom: 'Écurie complète', voix: 'acc-03' },
+  { id: 'foret', nom: 'La forêt', voix: 'bal-04' },
+  { id: 'ecureuil', nom: 'Écureuil', voix: 'bal-22' },
+  { id: 'herisson', nom: 'Hérisson', voix: 'bal-23' },
+  { id: 'hibou', nom: 'Hibou', voix: 'bal-24' },
+  { id: 'plage', nom: 'La plage', voix: 'bal-05' },
+  { id: 'crabe', nom: 'Crabe', voix: 'bal-25' },
+  { id: 'tortue', nom: 'Tortue', voix: 'bal-26' },
+  { id: 'dauphin', nom: 'Dauphin', voix: 'bal-27' },
+  { id: 'neige', nom: 'La montagne enneigée', voix: 'bal-06' },
+  { id: 'manchot', nom: 'Pingouin', voix: 'bal-28' },
+  { id: 'renne', nom: 'Renne', voix: 'bal-29' },
+  { id: 'bonhomme', nom: 'Bonhomme de neige', voix: 'bal-30' },
 ] as const satisfies Autocollant[];
+/** Combien d'autocollants dans la première double page. */
+export const PAGE = 30;
 
 export type IdAutocollant = (typeof AUTOCOLLANTS)[number]['id'];
 export const autocollant = (id: string): Autocollant | undefined => AUTOCOLLANTS.find((a) => a.id === id);

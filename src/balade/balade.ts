@@ -3,15 +3,18 @@
 
 import * as THREE from 'three';
 import { auHasard, dire } from '../audio/voix';
-import { bond, coinCoin, croquer, ebrouement, oiseau, petitCri, plouf, reussite, sabot } from '../audio/bruitages';
+import { bond, coinCoin, croquer, ebrouement, hou, oiseau, petitCri, plouf, reussite, sabot, vague, vent } from '../audio/bruitages';
 import type { Animateur } from '../cheval/animer';
 import type { Cheval } from '../cheval/construire';
 import type { IdAutocollant } from '../data/autocollants';
+import type { IdLieu } from '../data/lieux';
 import type { CodePhrase } from '../data/phrases';
 import type { Particules } from '../monde/particules';
 import { Animaux, type Famille } from './animaux';
-import { construirePreBalade, type DecorBalade } from './decor';
-import { DEPART, GRANGE, dansLeau, ecart, hauteur, toucherSol } from './relief';
+import { construireDecor, type DecorBalade } from './decor';
+import { PAYSAGES, type Paysage } from './paysages';
+import { terrain } from './plans';
+import { DEPART, EAU_MER, GRANGE, ecart, type Terrain } from './relief';
 import { Trajet, VITESSES, type Allure } from './trajet';
 import { FERS, Tresors, type Tresor } from './tresors';
 
@@ -31,16 +34,26 @@ interface Liens {
   rentrer: () => void;
 }
 
-const BONJOUR: Record<Famille, CodePhrase> = { lapin: 'bal-14', canard: 'bal-15', papillon: 'bal-16', renard: 'bal-17', faon: 'bal-18' };
+const BONJOUR: Record<Famille, CodePhrase> = {
+  lapin: 'bal-14', canard: 'bal-15', papillon: 'bal-16', renard: 'bal-17', faon: 'bal-18',
+  ecureuil: 'bal-22', herisson: 'bal-23', hibou: 'bal-24', crabe: 'bal-25', tortue: 'bal-26', dauphin: 'bal-27', manchot: 'bal-28', renne: 'bal-29', bonhomme: 'bal-30',
+};
+/** Hauteur du petit cri de chacun. */
+const CRI: Partial<Record<Famille, number>> = { lapin: 1.5, ecureuil: 1.7, renard: 1.1, herisson: 1.35, crabe: 1.25, tortue: 0.75, dauphin: 2.1, manchot: 1, renne: 0.8 };
+/** Ce qu'on entend au loin. */
+const AMBIANCE: Record<IdLieu, () => void> = { pre: oiseau, foret: () => (Math.random() < 0.3 ? hou() : oiseau()), plage: vague, neige: vent };
+
+/** Un lieu de balade, construit à la première visite puis gardé. */
+interface Endroit { id: IdLieu; terrain: Terrain; paysage: Paysage; decor: DecorBalade; animaux: Animaux }
 const VOIX_ALLURE: CodePhrase[] = ['bal-08', 'bal-09', 'bal-10'];
 /** La vue est un peu de côté, pour voir le cheval de trois quarts. */
 const COTE = 0.42;
 
 export class Balade {
-  readonly decor: DecorBalade;
-  readonly trajet = new Trajet();
-  private tresors: Tresors;
-  private animaux: Animaux;
+  readonly trajet = new Trajet(terrain('pre'));
+  private endroits = new Map<IdLieu, Endroit>();
+  private ici!: Endroit;
+  private tresors = new Tresors();
   private repere: THREE.Mesh;
   private rayon = new THREE.Raycaster();
   private doigt: { x: number; y: number; t: number; suit: boolean } | null = null;
@@ -64,24 +77,43 @@ export class Balade {
   touche = false;
 
   constructor(private l: Liens) {
-    this.decor = construirePreBalade(l.scene);
-    this.tresors = new Tresors(this.decor.groupe);
-    this.animaux = new Animaux(this.decor.groupe);
     const anneau = new THREE.RingGeometry(0.3, 0.42, 28).rotateX(-Math.PI / 2);
     this.repere = new THREE.Mesh(anneau, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, depthWrite: false, depthTest: false, fog: false }));
     this.repere.renderOrder = 3;
-    this.decor.groupe.add(this.repere);
     const t = this.trajet;
     t.quandSaute = (genre) => {
       bond();
       l.premier('saut');
       if (!this.dits.has('hop') || Math.random() < 0.35) this.dire('hop', 'bal-11', true);
-      if (genre === 'ruisseau') this.eclabousser(4);
+      if (genre === 'ruisseau' && !this.ici.terrain.etang?.glace) this.eclabousser(4);
     };
     t.quandRetombe = () => {
       sabot(1);
-      l.particules.lancer('poussiere', this.p.set(t.x, hauteur(t.x, t.z) + 0.1, t.z), 5);
+      l.particules.lancer('poussiere', this.p.set(t.x, this.sol(t.x, t.z) + 0.1, t.z), 5, this.ici.paysage.poussiere);
     };
+  }
+
+  get decor() { return this.ici.decor; }
+  get animaux() { return this.ici.animaux; }
+  get lieu() { return this.ici.id; }
+  private sol(x: number, z: number) { return this.ici.terrain.hauteur(x, z); }
+
+  /** Choisit le lieu de la prochaine balade. Dit s'il a fallu le construire. */
+  preparer(id: IdLieu) {
+    if (this.ici) this.decor.groupe.visible = false;
+    const deja = this.endroits.get(id);
+    if (deja) this.ici = deja;
+    else {
+      const t = terrain(id), paysage = PAYSAGES[id], decor = construireDecor(this.l.scene, t, paysage);
+      const animaux = new Animaux(decor.groupe, t, (p) => {
+        plouf(0.3);
+        this.l.particules.lancer('goutte', p, 12);
+      });
+      this.endroits.set(id, (this.ici = { id, terrain: t, paysage, decor, animaux }));
+    }
+    this.trajet.terrain = this.ici.terrain;
+    this.decor.groupe.add(this.repere);
+    return !deja;
   }
 
   /** Dit une phrase, une seule fois par balade, sauf si `encore`. */
@@ -96,12 +128,12 @@ export class Balade {
     const { trajet: t, l } = this, o = ou ?? { ...DEPART, cap: 0 };
     t.placer(o.x, o.z, o.cap);
     t.allure = allure;
-    this.tresors.nouvelle();
+    this.tresors.nouvelle(this.decor.groupe, this.ici.terrain);
     this.animaux.rentrer();
     this.decor.arcEnCiel(null);
     // On voit d'abord le cheval de face, puis la caméra passe derrière lui
     this.angle = o.cap + (ou ? COTE : 2.5);
-    Object.assign(this, { y: hauteur(o.x, o.z), recul: 6.4, leve: 0, arret: 0, versGrange: false, ciel: 0, cote: COTE, doigt: null, touche: false, trouves: 0 });
+    Object.assign(this, { y: this.sol(o.x, o.z), recul: 6.4, leve: 0, arret: 0, versGrange: false, ciel: 0, cote: COTE, doigt: null, touche: false, trouves: 0 });
     this.dits.clear();
     l.fers(0);
     l.particules.echelle = 1.9;
@@ -116,19 +148,19 @@ export class Balade {
   private brancher() {
     this.l.vie().quandPose = (patte) => {
       const { trajet: t } = this;
-      if (dansLeau(t.x, t.z)) {
+      if (this.ici.terrain.dansLeau(t.x, t.z)) {
         plouf(0.35 + t.v * 0.06);
         this.eclabousser(3);
         return;
       }
       sabot(0.3 + t.v * 0.1);
-      if (t.v > 4.5 && patte.startsWith('Ar')) this.l.particules.lancer('poussiere', this.p.set(t.x - Math.sin(t.cap) * 0.5, hauteur(t.x, t.z) + 0.08, t.z - Math.cos(t.cap) * 0.5), 1);
+      if (t.v > 4.5 && patte.startsWith('Ar')) this.l.particules.lancer('poussiere', this.p.set(t.x - Math.sin(t.cap) * 0.5, this.sol(t.x, t.z) + 0.08, t.z - Math.cos(t.cap) * 0.5), 1, this.ici.paysage.poussiere);
     };
   }
 
   private eclabousser(n: number) {
     const { x, z, cap } = this.trajet;
-    this.l.particules.lancer('goutte', this.p.set(x + Math.sin(cap) * 0.3, Math.max(hauteur(x, z), -0.07) + 0.1, z + Math.cos(cap) * 0.3), n);
+    this.l.particules.lancer('goutte', this.p.set(x + Math.sin(cap) * 0.3, Math.max(this.sol(x, z), this.ici.terrain.etang?.eau ?? EAU_MER) + 0.1, z + Math.cos(cap) * 0.3), n);
   }
 
   sortir() {
@@ -191,7 +223,7 @@ export class Balade {
 
   /** Vers le point du sol sous le doigt. Dans le ciel : loin, dans cette direction. */
   private allerSol({ origin: o, direction: d }: THREE.Ray) {
-    const p = toucherSol(o, d), { trajet: t } = this;
+    const p = this.ici.terrain.toucherSol(o, d), { trajet: t } = this;
     if (p) return t.aller(...p);
     const l = Math.hypot(d.x, d.z) || 1;
     t.aller(t.x + (d.x / l) * 14, t.z + (d.z / l) * 14);
@@ -212,8 +244,8 @@ export class Balade {
     if (!vie.quandPose) this.brancher();
 
     // Le cheval, posé sur le sol et penché avec la pente
-    const sx = Math.sin(t.cap), sz = Math.cos(t.cap), sol = hauteur(t.x, t.z);
-    const pente = Math.atan2(hauteur(t.x + sx * 0.45, t.z + sz * 0.45) - hauteur(t.x - sx * 0.45, t.z - sz * 0.45), 0.9);
+    const sx = Math.sin(t.cap), sz = Math.cos(t.cap), sol = this.sol(t.x, t.z);
+    const pente = Math.atan2(this.sol(t.x + sx * 0.45, t.z + sz * 0.45) - this.sol(t.x - sx * 0.45, t.z - sz * 0.45), 0.9);
     const g = cheval.groupe;
     g.position.set(t.x, sol + t.enLair, t.z);
     g.rotation.order = 'YXZ';
@@ -223,7 +255,7 @@ export class Balade {
 
     // À l'arrêt depuis un moment, il broute, puis relève la tête, puis recommence
     this.arret = t.v > 0.1 || t.cible || t.saut ? 0 : this.arret + dt;
-    vie.broute = this.arret > 3.5 && (this.arret - 3.5) % 11 < 7.5 && !dansLeau(t.x, t.z);
+    vie.broute = this.arret > 3.5 && (this.arret - 3.5) % 11 < 7.5 && !this.ici.terrain.dansLeau(t.x, t.z);
     if (this.arret) this.regard.copy(l.camera.position);
     else this.regard.set(t.x + sx * 8 + sz * t.tour * 1.5, sol + 1.35 * cheval.anatomie.echelle, t.z + sz * 8 - sx * t.tour * 1.5);
     vie.avancer(dt, this.regard);
@@ -235,15 +267,15 @@ export class Balade {
     if (!this.dits.has('voir') && this.tresors.pommePres(t.x, t.z)) this.dire('voir', 'bal-12');
     this.animaux.avancer(dt, this.temps, t, this.tete, (f, p) => this.rencontrer(f, p));
     if ((this.chant -= dt) < 0) {
-      oiseau();
-      this.chant = 5 + Math.random() * 9;
+      AMBIANCE[this.lieu]();
+      this.chant = this.lieu === 'plage' ? 3.6 + Math.random() * 1.6 : 5 + Math.random() * 9;
     }
 
     // Le repère au sol, là où il va
     const m = this.repere.material as THREE.MeshBasicMaterial;
     this.repere.visible = !!t.cible;
     if (t.cible) {
-      this.repere.position.set(t.cible[0], hauteur(...t.cible) + 0.05, t.cible[1]);
+      this.repere.position.set(t.cible[0], this.sol(...t.cible) + 0.05, t.cible[1]);
       this.repere.scale.setScalar(1 + (this.repere.scale.x - 1) * Math.exp(-dt * 6));
       m.opacity = 0.6 + 0.3 * Math.sin(this.temps * 6);
     }
@@ -267,14 +299,14 @@ export class Balade {
     this.leve += (+(this.ciel > 0) - this.leve) * doux(1.6);
     const ax = Math.sin(this.angle), az = Math.cos(this.angle);
     c.position.set(t.x - ax * this.recul, this.y + 2.55 - this.leve * 1.1, t.z - az * this.recul);
-    c.position.y = Math.max(c.position.y, hauteur(c.position.x, c.position.z) + 0.8);
+    c.position.y = Math.max(c.position.y, this.sol(c.position.x, c.position.z) + 0.8);
     c.lookAt(this.p.set(t.x + ax * 1.7, this.y + 0.95 + this.leve * 1.15, t.z + az * 1.7));
     this.decor.suivre(this.l.cheval().groupe.position, this.angle, c);
   }
 
   // --- Les surprises ---------------------------------------------------------------
   private ramasser(x: Tresor) {
-    this.p.set(x.x, hauteur(x.x, x.z) + 0.5, x.z);
+    this.p.set(x.x, this.sol(x.x, x.z) + 0.5, x.z);
     if (x.genre === 'pomme') {
       this.l.vie().mache = true;
       return;
@@ -313,7 +345,8 @@ export class Balade {
   private rencontrer(f: Famille, point: THREE.Vector3) {
     this.l.particules.lancer('coeur', point, 6);
     if (f === 'canard') coinCoin();
-    else if (f !== 'papillon') petitCri(f === 'lapin' ? 1.5 : f === 'renard' ? 1.1 : 0.85);
+    else if (f === 'hibou') hou();
+    else if (f !== 'papillon') petitCri(CRI[f] ?? 0.85);
     this.dire(f, BONJOUR[f]);
     this.l.premier(f);
   }

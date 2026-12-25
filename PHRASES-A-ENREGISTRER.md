@@ -154,7 +154,7 @@ Ruby choisit le nom sur un dessin : la voix lui dit ce que c'est.
 
 ### La balade
 
-Le jeu les utilise déjà, sauf bal-01, 02, 04, 05 et 06, qui serviront avec les autres lieux.
+Le jeu les utilise déjà, sauf bal-01.
 
 | Code | Phrase |
 |---|---|
@@ -179,6 +179,16 @@ Le jeu les utilise déjà, sauf bal-01, 02, 04, 05 et 06, qui serviront avec les
 | bal-19 | Quelle belle balade ! |
 | bal-20 | On rentre à l'écurie ? |
 | bal-21 | Tu les as tous trouvés ! Oh, un arc-en-ciel ! |
+| bal-22 | Un écureuil ! |
+| bal-23 | Oh, un petit hérisson ! |
+| bal-24 | Hou hou ! Un hibou ! |
+| bal-25 | Un crabe ! Il marche de côté ! |
+| bal-26 | Bonjour, madame la tortue ! |
+| bal-27 | Regarde, des dauphins ! |
+| bal-28 | Des pingouins ! Ils glissent sur la glace ! |
+| bal-29 | Un renne avec un nez rouge ! |
+| bal-30 | Bonjour, monsieur le bonhomme de neige ! |
+| bal-31 | Prends soin de tes chevaux, et ce chemin va s'ouvrir ! |
 
 ### Autres soins
 
@@ -228,7 +238,7 @@ Le jeu les utilise toutes, avec env-06, 07 et 08 du lot 1.
 
 ---
 
-**Total : 70 phrases au lot 1 et 50 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+**Total : 70 phrases au lot 1 et 60 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
 environ 15 à 20 minutes par lot, pauses comprises.
 
 **Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval

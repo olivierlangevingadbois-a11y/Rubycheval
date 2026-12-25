@@ -1,11 +1,11 @@
-// Dessine le grand pré de la balade : sol, eau, chemin, arbres, sauts, grange et arc-en-ciel.
+// Dessine un lieu de balade : sol, eau, chemin, arbres, sauts, maison et arc-en-ciel.
+// Le terrain dit où sont les choses, le paysage dit à quoi elles ressemblent.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { arbre, colorer, creerCiel, creerLumieres, creerNuages, des, formeTouffe, planter, uni, type Decor } from '../monde/pre';
-import {
-  ALLEE, ARBRES, CHEMIN, COTE, DEMI_RUISSEAU, ETANG, GRANGE, MAILLES, RAYON, ROCHERS, RUISSEAUX, SAUTS, dansLeau, ecart, hauteur, loinDe, projeter, type P2,
-} from './relief';
+import { colorer, creerCiel, creerLumieres, creerNuages, des, planter, uni, type Decor } from '../monde/pre';
+import { fondre, type Maison, type Paysage } from './paysages';
+import { ALLEE, COTE, DEMI_RUISSEAU, EAU_MER, GRANGE, MAILLES, RAYON, ecart, loinDe, projeter, type P2, type Terrain } from './relief';
 
 const HAUT = new THREE.Vector3(0, 1, 0);
 const nu = (g: THREE.BufferGeometry) => {
@@ -13,7 +13,6 @@ const nu = (g: THREE.BufferGeometry) => {
   h.deleteAttribute('uv');
   return h;
 };
-const fondre = (l: THREE.BufferGeometry[]) => mergeGeometries(l.map(nu));
 
 /** Uniformes partagés : l'heure, la position du cheval vue par la caméra, et le centre de l'herbe. */
 const commun = { temps: { value: 0 }, cheval: { value: new THREE.Vector3(0, 0, -6) }, centre: { value: new THREE.Vector2() } };
@@ -41,7 +40,7 @@ function matiereEffacable() {
 }
 
 /** Bande qui suit le sol le long d'une ligne : [écart au centre, couleur, opacité] pour chaque bord. */
-function ruban(ligne: P2[], profil: [number, string, number][], leve: number, ferme = false, r = des(3)) {
+function ruban(hauteur: Terrain['hauteur'], ligne: P2[], profil: [number, string, number][], leve: number, ferme = false, r = des(3)) {
   const pos: number[] = [], col: number[] = [], ind: number[] = [], c = new THREE.Color(), n = profil.length;
   ligne.forEach(([x, z], i) => {
     const a = ligne[i ? i - 1 : ferme ? ligne.length - 2 : 0], b = ligne[i < ligne.length - 1 ? i + 1 : ferme ? 1 : i];
@@ -65,41 +64,32 @@ function ruban(ligne: P2[], profil: [number, string, number][], leve: number, fe
   return g;
 }
 
-function construireSol() {
-  const g = new THREE.PlaneGeometry(COTE, COTE, MAILLES, MAILLES).rotateX(-Math.PI / 2), p = g.attributes.position;
-  for (let i = 0; i < p.count; i++) p.setY(i, hauteur(p.getX(i) * 0.99999, p.getZ(i) * 0.99999));
+function construireSol(t: Terrain, p: Paysage) {
+  const g = new THREE.PlaneGeometry(COTE, COTE, MAILLES, MAILLES).rotateX(-Math.PI / 2), q = g.attributes.position;
+  for (let i = 0; i < q.count; i++) q.setY(i, t.hauteur(q.getX(i) * 0.99999, q.getZ(i) * 0.99999));
   g.computeVertexNormals();
-  const [v1, v2, v3, foret, sable, fond] = ['#86c95a', '#a5dc6c', '#6db458', '#6fb257', '#ecd9a0', '#4fa3c4'].map((x) => new THREE.Color(x)), c = new THREE.Color();
-  return colorer(g, (q) => {
-    const b = 0.5 + 0.5 * Math.sin(q.x * 0.42 + Math.sin(q.z * 0.33) * 1.6);
-    c.copy(v1).lerp(v2, b).lerp(v3, Math.min(1, Math.max(0, q.y * 0.22)));
-    if (q.z > 9) c.lerp(foret, Math.min(0.6, (q.z - 9) * 0.08));
-    const e = ecart(q.x, q.z, ETANG.x, ETANG.z) - ETANG.r;
-    if (e < 1.2) c.lerp(sable, Math.min(1, (1.2 - e) * 0.9));
-    if (e < -1.4) c.lerp(fond, Math.min(0.75, (-1.4 - e) * 0.4));
-    return c;
-  });
+  const c = new THREE.Color();
+  return colorer(g, (v) => p.sol(v, c, t));
 }
 
-function construireSauts() {
+function construireSauts({ sauts, rochers, hauteur }: Terrain, { barres, bois, mousse, rocher }: Paysage) {
   const l: THREE.BufferGeometry[] = [], q = new THREE.Quaternion(), dir = new THREE.Vector3();
-  const barres = ['#f2668b', '#ffc93d', '#7f6fe0'];
-  SAUTS.forEach((s, i) => {
+  sauts.forEach((s, i) => {
     const long = ecart(...s.a, ...s.b), x = (s.a[0] + s.b[0]) / 2, z = (s.a[1] + s.b[1]) / 2;
     q.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.set(s.b[0] - s.a[0], 0, s.b[1] - s.a[1]).normalize());
     const mettre = (g: THREE.BufferGeometry) => l.push(nu(g.applyQuaternion(q).translate(x, hauteur(x, z), z)));
     if (s.genre === 'tronc') {
       const couche = (g: THREE.BufferGeometry) => g.rotateZ(Math.PI / 2).translate(0, 0.21, 0);
-      mettre(couche(uni(new THREE.CylinderGeometry(0.24, 0.27, long, 12, 1, true), '#8a5c3e', '#9d6c4a')));
+      mettre(couche(uni(new THREE.CylinderGeometry(0.24, 0.27, long, 12, 1, true), ...bois)));
       for (const e of [-1, 1]) {
         const r = e < 0 ? 0.24 : 0.27;
         mettre(couche(uni(new THREE.CylinderGeometry(r, r, 0.02, 12).translate(0, (-e * long) / 2, 0), '#e8c594')));
         mettre(couche(uni(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.035, 12).translate(0, (-e * long) / 2, 0), '#cf9f6c')));
       }
-      mettre(uni(new THREE.CylinderGeometry(0.06, 0.08, 0.28, 7).rotateZ(-0.5).translate(0.5, 0.5, 0), '#8a5c3e', '#a9764f'));
-      mettre(uni(new THREE.SphereGeometry(0.26, 10, 6).scale(1.4, 0.4, 0.8).translate(-0.4, 0.42, 0.02), '#6fb54c', '#a4d96f'));
+      mettre(uni(new THREE.CylinderGeometry(0.06, 0.08, 0.28, 7).rotateZ(-0.5).translate(0.5, 0.5, 0), ...bois));
+      mettre(uni(new THREE.SphereGeometry(0.26, 10, 6).scale(1.4, 0.4, 0.8).translate(-0.4, 0.42, 0.02), ...mousse));
     } else {
-      const teinte = barres[i % 3];
+      const teinte = barres[i % barres.length];
       for (const e of [-1, 1]) {
         mettre(uni(new THREE.CylinderGeometry(0.075, 0.085, 0.95, 10).translate((e * long) / 2, 0.47, 0), '#fffdf6'));
         mettre(uni(new THREE.SphereGeometry(0.11, 10, 8).translate((e * long) / 2, 1.0, 0), teinte));
@@ -110,63 +100,45 @@ function construireSauts() {
     }
   });
   const r = des(9);
-  for (const c of ROCHERS) {
+  for (const c of rochers) {
     const g = new THREE.IcosahedronGeometry(c.s, 2), p = g.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) p.setXYZ(i, ...v.fromBufferAttribute(p, i).multiplyScalar(1 + 0.09 * Math.sin(v.x * 9 + c.x) * Math.cos(v.z * 8)).toArray());
     g.computeVertexNormals();
-    l.push(nu(uni(g.scale(1.2, 0.75, 1).rotateY(r(0, 6)).translate(c.x, hauteur(c.x, c.z) + c.s * 0.25, c.z), '#a3a0a8', '#d9d6d6')));
+    l.push(nu(uni(g.scale(1.2, 0.75, 1).rotateY(r(0, 6)).translate(c.x, hauteur(c.x, c.z) + c.s * 0.25, c.z), ...rocher)));
   }
   return mergeGeometries(l);
 }
 
-/** La grange rouge, avec sa porte grande ouverte. */
-function construireGrange() {
+/** La maison du lieu : la grange rouge du pré, une cabane, un chalet… avec sa porte grande ouverte. */
+function construireGrange({ hauteur }: Terrain, m: Maison) {
   const l: THREE.BufferGeometry[] = [], y0 = hauteur(GRANGE.x, GRANGE.z);
   const boite = (w: number, h: number, d: number, x: number, y: number, z: number, bas: string, haut = bas, rz = 0) => l.push(nu(uni(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), bas, haut)));
   const L = 4.6, P = 4.4, H = 2.5, F = 1.5;
   const mur = new THREE.Shape([[-L / 2, 0], [-0.95, 0], [-0.95, 2.1], [0.95, 2.1], [0.95, 0], [L / 2, 0], [L / 2, H], [0, H + F], [-L / 2, H]].map(([x, y]) => new THREE.Vector2(x, y)));
-  l.push(nu(uni(new THREE.ExtrudeGeometry(mur, { depth: 0.12, bevelEnabled: false }).translate(0, 0, P / 2 - 0.12), '#c9423e', '#e0605a')));
+  l.push(nu(uni(new THREE.ExtrudeGeometry(mur, { depth: 0.12, bevelEnabled: false }).translate(0, 0, P / 2 - 0.12), ...m.murs)));
   const fond = new THREE.Shape([[-L / 2, 0], [L / 2, 0], [L / 2, H], [0, H + F], [-L / 2, H]].map(([x, y]) => new THREE.Vector2(x, y)));
-  l.push(nu(uni(new THREE.ExtrudeGeometry(fond, { depth: 0.12, bevelEnabled: false }).translate(0, 0, -P / 2), '#c9423e', '#e0605a')));
+  l.push(nu(uni(new THREE.ExtrudeGeometry(fond, { depth: 0.12, bevelEnabled: false }).translate(0, 0, -P / 2), ...m.murs)));
   for (const e of [-1, 1]) {
-    boite(0.12, H, P, (e * L) / 2, H / 2, 0, '#b93a37', '#d8534e');
+    boite(0.12, H, P, (e * L) / 2, H / 2, 0, ...m.cotes);
     const pente = Math.atan2(F, L / 2), long = Math.hypot(F, L / 2) + 0.45;
     const cx = Math.cos(pente) * (long / 2), cy = Math.sin(pente) * (long / 2);
-    boite(long, 0.14, P + 0.6, e * cx, H + F + 0.08 - cy, 0, '#6f5a63', '#8d7680', -e * pente);
+    boite(long, 0.14, P + 0.6, e * cx, H + F + 0.08 - cy, 0, ...m.toit, -e * pente);
     // Liserés blancs, battants de porte et leurs croix
-    boite(long, 0.16, 0.1, e * cx, H + F + 0.03 - cy, P / 2 + 0.32, '#fffaf0', '#fffaf0', -e * pente);
-    boite(0.14, H, 0.14, (e * L) / 2, H / 2, P / 2, '#fffaf0');
-    boite(0.14, 2.15, 0.08, e * 1.0, 1.07, P / 2 + 0.03, '#fffaf0');
-    boite(0.92, 2.0, 0.08, e * 1.55, 1.0, P / 2 + 0.1, '#a83431');
-    for (const s of [-1, 1]) boite(0.1, 2.1, 0.05, e * 1.55, 1.0, P / 2 + 0.16, '#fffaf0', '#fffaf0', s * 0.42);
-    for (const y of [0.06, 1.94]) boite(0.92, 0.1, 0.05, e * 1.55, y, P / 2 + 0.16, '#fffaf0');
+    boite(long, 0.16, 0.1, e * cx, H + F + 0.03 - cy, P / 2 + 0.32, m.lisere, m.lisere, -e * pente);
+    boite(0.14, H, 0.14, (e * L) / 2, H / 2, P / 2, m.lisere);
+    boite(0.14, 2.15, 0.08, e * 1.0, 1.07, P / 2 + 0.03, m.lisere);
+    boite(0.92, 2.0, 0.08, e * 1.55, 1.0, P / 2 + 0.1, m.porte);
+    for (const s of [-1, 1]) boite(0.1, 2.1, 0.05, e * 1.55, 1.0, P / 2 + 0.16, m.lisere, m.lisere, s * 0.42);
+    for (const y of [0.06, 1.94]) boite(0.92, 0.1, 0.05, e * 1.55, y, P / 2 + 0.16, m.lisere);
   }
-  boite(2.14, 0.14, 0.08, 0, 2.15, P / 2 + 0.03, '#fffaf0');
+  boite(2.14, 0.14, 0.08, 0, 2.15, P / 2 + 0.03, m.lisere);
   boite(L - 0.2, 0.04, P - 0.2, 0, 0.03, 0, '#e2bd5c');
   boite(L - 0.3, H, 0.05, 0, H / 2, -P / 2 + 0.2, '#5d3a28', '#7c5138');
   for (const [x, y] of [[-1.3, 0.35], [-0.5, 0.35], [-0.9, 0.98]]) boite(0.76, 0.6, 0.6, x, y, -1.2, '#dcae45', '#f1cc6b');
   // Fenêtre ronde et fer à cheval porte-bonheur
-  l.push(nu(uni(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 20).rotateX(Math.PI / 2).translate(0, H + 0.42, P / 2 + 0.03), '#fffaf0')));
+  l.push(nu(uni(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 20).rotateX(Math.PI / 2).translate(0, H + 0.42, P / 2 + 0.03), m.lisere)));
   l.push(nu(uni(new THREE.TorusGeometry(0.2, 0.055, 8, 18, Math.PI * 1.45).rotateZ(-Math.PI * 1.225 - Math.PI).translate(0, H + 0.42, P / 2 + 0.09), '#ffc93d')));
   return mergeGeometries(l).rotateY(0.12).translate(GRANGE.x, y0 - 0.02, GRANGE.z);
-}
-
-function sapin(r: ReturnType<typeof des>, n: number) {
-  const l = [uni(new THREE.CylinderGeometry(0.12, 0.17, 0.8, 7).translate(0, 0.4, 0), '#7a4f35', '#94654a')], teinte = r() < 0.5 ? ['#2f7d55', '#6cba79'] : ['#3a8a4c', '#83c46e'];
-  for (const [y, w, h] of [[0.65, 1.0, 1.25], [1.35, 0.8, 1.1], [2.0, 0.56, 1.05]]) {
-    const profil = [[0.02, 0], [w * 0.92, 0.02], [w, 0.12], [w * 0.55, h * 0.5], [0.05, h * 0.97], [0.001, h]].map(([x, z]) => new THREE.Vector2(x, z));
-    l.push(uni(new THREE.LatheGeometry(profil, n).translate(0, y, 0), teinte[0], teinte[1]));
-  }
-  return fondre(l);
-}
-/** Les pommes sont accrochées sur le feuillage, bien réparties. */
-function pommier(r: ReturnType<typeof des>) {
-  const feuillage = arbre(r), l = [feuillage], p = feuillage.attributes.position, choisies: THREE.Vector3[] = [];
-  const points = Array.from({ length: p.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(p, i)).filter((v) => v.y > 1.25 && v.y < 2.7);
-  for (const v of points.sort((a, b) => Math.hypot(b.x, b.z) - Math.hypot(a.x, a.z)))
-    if (choisies.length < 18 && choisies.every((c) => c.distanceTo(v) > 0.55)) choisies.push(v);
-  for (const v of choisies) l.push(uni(new THREE.SphereGeometry(0.11, 7, 5).translate(v.x, v.y - 0.03, v.z), '#c92f33', '#f0504a'));
-  return fondre(l);
 }
 
 /** Taille du carré d'herbe qui suit le cheval. */
@@ -179,10 +151,51 @@ export interface DecorBalade extends Decor {
   arcEnCiel(cap: number | null): void;
 }
 
-export function construirePreBalade(scene: THREE.Scene): DecorBalade {
+/** Flocons ou feuilles qui tombent autour de la caméra, et reviennent par le haut. */
+function creerChute({ n, teintes, taille, vitesse, vent, feuille }: NonNullable<Paysage['chute']>) {
+  const r = des(12), g = new THREE.BufferGeometry(), c = new THREE.Color(), BOITE = [26, 11, 26];
+  g.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => r(0, BOITE[i % 3])), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => c.set(teintes[i % teintes.length]).toArray()).flat(), 3));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { uTemps: commun.temps, uOeil: { value: new THREE.Vector3() }, uTaille: { value: 1 } },
+    vertexShader: `uniform float uTemps, uTaille; uniform vec3 uOeil; attribute vec3 color; varying vec4 vC; varying float vTour;
+      void main() {
+        vec3 b = vec3(${BOITE.map((x) => x.toFixed(1)).join(',')});
+        float k = fract(position.x * 7.3), t = uTemps * (0.7 + 0.6 * k);
+        vec3 p = position + vec3(sin(t * 1.3 + position.z * 3.0) * ${vent.toFixed(2)}, -t * ${vitesse.toFixed(2)}, cos(t * 1.1 + position.x * 2.0) * ${vent.toFixed(2)});
+        p = mod(p - uOeil + b * 0.5, b) - b * 0.5;
+        vec4 v = viewMatrix * vec4(p + uOeil, 1.0);
+        gl_Position = projectionMatrix * v;
+        gl_PointSize = uTaille * ${taille.toFixed(3)} * (0.7 + k) / -v.z;
+        vTour = t * 2.2 + k * 6.3;
+        vC = vec4(color, smoothstep(1.6, 3.2, -v.z) * smoothstep(13.0, 9.0, length(p)));
+      }`,
+    fragmentShader: `varying vec4 vC; varying float vTour;
+      void main() {
+        vec2 p = gl_PointCoord - 0.5;
+        ${feuille ? 'p = vec2(p.x * cos(vTour) + p.y * sin(vTour), (p.y * cos(vTour) - p.x * sin(vTour)) * (2.0 + sin(vTour * 1.7)));' : ''}
+        gl_FragColor = vec4(vC.rgb, vC.a * smoothstep(0.5, 0.36, length(p)));
+        #include <colorspace_fragment>
+      }`,
+  });
+  const m = new THREE.Points(g, mat), ecran = new THREE.Vector2();
+  m.frustumCulled = false;
+  m.renderOrder = 5;
+  m.onBeforeRender = (rendu, _s, camera) => {
+    mat.uniforms.uOeil.value.setFromMatrixPosition(camera.matrixWorld);
+    mat.uniforms.uTaille.value = rendu.getDrawingBufferSize(ecran).y * camera.projectionMatrix.elements[5] * 0.5;
+    mat.uniformsNeedUpdate = true;
+  };
+  return m;
+}
+
+export function construireDecor(scene: THREE.Scene, t: Terrain, p: Paysage): DecorBalade {
+  const { hauteur, etang } = t;
   const r = des(31), groupe = new THREE.Group(), ciel = new THREE.Group();
   const nuages = creerNuages(r);
-  ciel.add(creerCiel(), nuages);
+  ciel.add(creerCiel(...p.ciel), nuages);
+  if (p.horizon) ciel.add(new THREE.Mesh(p.horizon(r), new THREE.MeshLambertMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide })));
   groupe.add(ciel);
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), effacable = matiereEffacable();
   const poser = (g: THREE.BufferGeometry, m: THREE.Material, ordre = 0) => {
@@ -192,19 +205,20 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
     groupe.add(o);
     return o;
   };
-  poser(construireSol(), mat);
+  poser(construireSol(t, p), mat);
 
   // Chemin de terre, bords de sable et ombres rondes sous les arbres : posés sur l'herbe
-  const terre = (d: number): [number, string, number][] => [[-d - 0.35, '#d9b583', 0], [-d, '#dcb984', 0.9], [0, '#e8cb9b', 1], [d, '#dcb984', 0.9], [d + 0.35, '#d9b583', 0]];
-  const plats = [ruban(CHEMIN, terre(0.62), 0.012, true), ruban(ALLEE, terre(0.7), 0.014)];
+  const [bord, milieu] = p.chemin, [rivage, lit] = p.rive;
+  const terre = (d: number): [number, string, number][] => [[-d - 0.35, bord, 0], [-d, bord, 0.9], [0, milieu, 1], [d, bord, 0.9], [d + 0.35, bord, 0]];
+  const plats = [ruban(hauteur, t.chemin, terre(0.62), 0.012, true), ruban(hauteur, ALLEE, terre(0.7), 0.014)];
   const rive = DEMI_RUISSEAU + 0.22;
-  for (const l of RUISSEAUX) plats.push(ruban(l, [[-rive - 0.3, '#e3cf96', 0], [-rive, '#ecd9a0', 1], [0, '#d9c48c', 1], [rive, '#ecd9a0', 1], [rive + 0.3, '#e3cf96', 0]], 0.018));
+  for (const l of t.ruisseaux) plats.push(ruban(hauteur, l, [[-rive - 0.3, rivage, 0], [-rive, rivage, 1], [0, lit, 1], [rive, rivage, 1], [rive + 0.3, rivage, 0]], 0.018));
   const ombre = (x: number, z: number, taille: number) => {
-    const pos = [x, hauteur(x, z) + 0.035, z], col = [0.12, 0.25, 0.1, 0.42], ind: number[] = [], N = 14;
+    const pos = [x, hauteur(x, z) + 0.035, z], col = [...p.ombre, 0.42], ind: number[] = [], N = 14;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2, px = x + Math.cos(a) * taille, pz = z + Math.sin(a) * taille;
       pos.push(px, hauteur(px, pz) + 0.035, pz);
-      col.push(0.12, 0.25, 0.1, 0);
+      col.push(...p.ombre, 0);
       ind.push(0, ((i + 1) % N) + 1, i + 1);
     }
     const g = new THREE.BufferGeometry();
@@ -214,14 +228,16 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
     g.computeVertexNormals();
     return g;
   };
-  for (const a of ARBRES) plats.push(ombre(a.x - 0.25, a.z - 0.25, (a.genre === 'sapin' ? 1.35 : 1.75) * a.s));
-  for (const c of ROCHERS) plats.push(ombre(c.x, c.z, c.s * 1.6));
+  for (const a of t.arbres) plats.push(ombre(a.x - 0.25, a.z - 0.25, (a.genre === 'sapin' ? 1.35 : 1.75) * a.s));
+  for (const c of t.rochers) plats.push(ombre(c.x, c.z, c.s * 1.6));
+  for (const o of t.objets) plats.push(ombre(o.x, o.z, o.r * 1.25));
   poser(mergeGeometries(plats), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 }), 1);
 
-  // L'eau, avec des reflets qui bougent
-  const eau = new THREE.MeshLambertMaterial({ color: '#7fd0f0', transparent: true, opacity: 0.86, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
+  // L'eau, avec des reflets qui bougent ; sur la glace, ils restent en place
+  let vagues: THREE.Mesh | null = null;
+  const eau = new THREE.MeshLambertMaterial({ color: p.eau, transparent: true, opacity: 0.86, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
   eau.onBeforeCompile = (s) => {
-    s.uniforms.uTemps = commun.temps;
+    s.uniforms.uTemps = etang?.glace ? { value: 3 } : commun.temps;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSol;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSol = position.xz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSol;\nuniform float uTemps;').replace(
       '#include <color_fragment>',
@@ -233,61 +249,77 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
     );
   };
   const plan = (g: THREE.BufferGeometry) => { g.deleteAttribute('uv'); g.deleteAttribute('color'); return g; };
-  const disque = plan(new THREE.CircleGeometry(ETANG.r + 1.1, 40).rotateX(-Math.PI / 2).translate(ETANG.x, ETANG.eau, ETANG.z));
+  const nappes: THREE.BufferGeometry[] = [];
+  if (etang) nappes.push(plan(new THREE.CircleGeometry(etang.r + (etang.glace ? 0.2 : 1.1), 40).rotateX(-Math.PI / 2).translate(etang.x, etang.eau, etang.z)));
   // Le ruisseau s'arrête en entrant dans l'étang
-  const filets = RUISSEAUX.map((l) => plan(ruban(l.filter(([x, z]) => ecart(x, z, ETANG.x, ETANG.z) > ETANG.r - 0.6), [[-DEMI_RUISSEAU, '#fff', 1], [DEMI_RUISSEAU, '#fff', 1]], 0.03)));
-  poser(mergeGeometries([disque, ...filets]), eau, 2);
+  for (const l of t.ruisseaux) nappes.push(plan(ruban(hauteur, l.filter(([x, z]) => t.loinEtang(x, z) > -0.6), [[-DEMI_RUISSEAU, '#fff', 1], [DEMI_RUISSEAU, '#fff', 1]], 0.03)));
+  if (t.plan.mer !== null) {
+    const mer = t.plan.mer;
+    nappes.push(plan(new THREE.PlaneGeometry(220, 110).rotateX(-Math.PI / 2).translate(0, EAU_MER, mer + 51)));
+    // L'écume, là où l'eau s'arrête : deux lignes blanches qui vont et viennent
+    const surEau = (x: number, z: number) => Math.max(hauteur(x, z), EAU_MER);
+    const lignes = [0, 0.9].map((loin, k) => ruban(surEau, Array.from({ length: 90 }, (_, i): P2 => {
+      const x = -54 + (i * 108) / 89;
+      let z = mer - 6;
+      while (hauteur(x, z) > EAU_MER && z < 40) z += 0.1;
+      return [x, z + loin + 0.25 * Math.sin(i * 0.9)];
+    }), [[-0.42, '#ffffff', 0], [-0.05, '#ffffff', 0.8 - k * 0.4], [0.12, '#ffffff', 0.95 - k * 0.4], [0.32, '#ffffff', 0]], 0.03));
+    vagues = poser(mergeGeometries(lignes), new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -10 }), 3);
+  }
+  poser(mergeGeometries(nappes.map(nu)), eau, 2);
 
-  poser(construireSauts(), mat).castShadow = false;
-  poser(construireGrange(), effacable);
+  poser(construireSauts(t, p), mat).castShadow = false;
+  poser(construireGrange(t, p.maison), effacable);
+  if (t.objets.length) poser(mergeGeometries(t.objets.map((o) => p.objets[o.genre]().scale(o.s, o.s, o.s).rotateY(o.tour ?? 0).translate(o.x, hauteur(o.x, o.z) - 0.02, o.z))), effacable);
 
   // Roseaux et nénuphars
-  const berge: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 26; i++) {
-    const a = 0.5 + r(0, 1.5) + (i % 2) * 2.6, d = ETANG.r + r(-0.5, 0.35), x = ETANG.x + Math.cos(a) * d, z = ETANG.z + Math.sin(a) * d, h = r(0.6, 1.05);
-    if (Math.min(...RUISSEAUX.map((l) => loinDe(l, x, z))) < 1.6) continue;
-    const y = hauteur(x, z);
-    berge.push(uni(new THREE.ConeGeometry(0.028, h, 4).translate(x, y + h / 2, z), '#5a9c48', '#a8d676'));
-    if (i % 3 === 0) berge.push(uni(new THREE.CapsuleGeometry(0.045, 0.14, 3, 7).translate(x + 0.05, y + h * 0.92, z), '#8a5a3a', '#a06d48'));
+  if (p.roseaux && etang) {
+    const berge: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 26; i++) {
+      const a = 0.5 + r(0, 1.5) + (i % 2) * 2.6, d = etang.r + r(-0.5, 0.35), x = etang.x + Math.cos(a) * d, z = etang.z + Math.sin(a) * d, h = r(0.6, 1.05);
+      if (Math.min(...t.ruisseaux.map((l) => loinDe(l, x, z))) < 1.6) continue;
+      const y = hauteur(x, z);
+      berge.push(uni(new THREE.ConeGeometry(0.028, h, 4).translate(x, y + h / 2, z), '#5a9c48', '#a8d676'));
+      if (i % 3 === 0) berge.push(uni(new THREE.CapsuleGeometry(0.045, 0.14, 3, 7).translate(x + 0.05, y + h * 0.92, z), '#8a5a3a', '#a06d48'));
+    }
+    for (const [x, z, s] of [[-3.4, 1.6, 0.42], [-2.7, 2.3, 0.34], [-3.6, 2.6, 0.3], [2.4, -3.6, 0.4], [3.2, -3.1, 0.32]]) {
+      berge.push(uni(new THREE.CylinderGeometry(s, s, 0.02, 14, 1, false, 0.3, 5.7).translate(etang.x + x, etang.eau + 0.03, etang.z + z), '#4f9e4b', '#79c26a'));
+      if (s > 0.35) for (let k = 0; k < 6; k++) berge.push(uni(new THREE.SphereGeometry(0.09, 7, 5).scale(0.5, 0.4, 1).translate(0, 0.05, 0.09).rotateX(-0.5).rotateY(k * 1.047).translate(etang.x + x, etang.eau + 0.06, etang.z + z), '#ff9ec4', '#fff0f6'));
+    }
+    poser(fondre(berge), mat);
   }
-  for (const [x, z, s] of [[-3.4, 1.6, 0.42], [-2.7, 2.3, 0.34], [-3.6, 2.6, 0.3], [2.4, -3.6, 0.4], [3.2, -3.1, 0.32]]) {
-    berge.push(uni(new THREE.CylinderGeometry(s, s, 0.02, 14, 1, false, 0.3, 5.7).translate(ETANG.x + x, ETANG.eau + 0.03, ETANG.z + z), '#4f9e4b', '#79c26a'));
-    if (s > 0.35) for (let k = 0; k < 6; k++) berge.push(uni(new THREE.SphereGeometry(0.09, 7, 5).scale(0.5, 0.4, 1).translate(0, 0.05, 0.09).rotateX(-0.5).rotateY(k * 1.047).translate(ETANG.x + x, ETANG.eau + 0.06, ETANG.z + z), '#ff9ec4', '#fff0f6'));
-  }
-  poser(fondre(berge), mat);
 
-  // Clôture blanche tout autour
+  // Clôture tout autour
   const N = 112, RC = RAYON + 1.3, coin = (i: number) => {
     const a = (i / N) * Math.PI * 2, x = Math.cos(a) * RC, z = Math.sin(a) * RC;
     return new THREE.Vector3(x, hauteur(x, z), z);
   };
-  for (let s = 0; s < 8; s++) {
+  if (p.cloture) for (let s = 0; s < 8; s++) {
     const bois: THREE.BufferGeometry[] = [];
     for (let i = (s * N) / 8; i < ((s + 1) * N) / 8; i++) {
-      const p = coin(i), q = coin(i + 1), long = p.distanceTo(q);
-      bois.push(new THREE.CylinderGeometry(0.06, 0.07, 1.1, 6).translate(p.x, p.y + 0.5, p.z));
-      for (const y of [0.42, 0.8]) bois.push(new THREE.BoxGeometry(0.05, 0.12, long).lookAt(q.clone().sub(p)).translate((p.x + q.x) / 2, (p.y + q.y) / 2 + y, (p.z + q.z) / 2));
+      const a = coin(i), b = coin(i + 1), long = a.distanceTo(b);
+      bois.push(new THREE.CylinderGeometry(0.06, 0.07, 1.1, 6).translate(a.x, a.y + 0.5, a.z));
+      for (const y of [0.42, 0.8]) bois.push(new THREE.BoxGeometry(0.05, 0.12, long).lookAt(b.clone().sub(a)).translate((a.x + b.x) / 2, (a.y + b.y) / 2 + y, (a.z + b.z) / 2));
     }
-    poser(uni(mergeGeometries(bois), '#e4d9cb', '#fffdf8'), mat);
+    poser(uni(mergeGeometries(bois), ...p.cloture), mat);
   }
 
-  // Arbres : ceux du pré, puis une couronne de bois derrière la clôture
+  // Arbres : ceux du lieu, puis une couronne de bois tout autour
   const lieux = new Map<THREE.BufferGeometry, THREE.Matrix4[]>();
   const planterUn = (g: THREE.BufferGeometry, x: number, z: number, s: number) => lieux.set(g, [...(lieux.get(g) ?? []), new THREE.Matrix4().compose(
     new THREE.Vector3(x, hauteur(x, z) - 0.05, z), new THREE.Quaternion().setFromAxisAngle(HAUT, r(0, 6)), new THREE.Vector3(s, s * r(0.95, 1.15), s))]);
-  const modeles = { feuillu: [arbre(r, 1), arbre(r, 1)], sapin: [sapin(r, 11)], pommier: [pommier(r)] };
-  ARBRES.forEach((a, i) => planterUn(modeles[a.genre][i % modeles[a.genre].length], a.x, a.z, a.s));
-  const loin = [fondre([uni(new THREE.CylinderGeometry(0.15, 0.2, 1.4, 5).translate(0, 0.7, 0), '#7a4f35', '#94654a'),
-    ...[[0, 2.2, 0, 1.05], [0.7, 1.7, 0.2, 0.7], [-0.65, 1.75, -0.2, 0.75]].map(([x, y, z, t]) => uni(new THREE.IcosahedronGeometry(t, 1).translate(x, y, z), '#4f9e4b', '#9bd46a'))]), sapin(r, 6)];
+  const modeles = p.arbres(r);
+  t.arbres.forEach((a, i) => planterUn(modeles[a.genre][i % modeles[a.genre].length], a.x, a.z, a.s));
+  const loin = p.lointains(r);
   for (let i = 0; i < 74; i++) {
-    const a = i * 2.39996, d = r(37.5, 47);
-    planterUn(loin[+(Math.sin(a) > r(-0.2, 1))], Math.cos(a) * d, Math.sin(a) * d, r(1.2, 2));
+    const a = i * 2.39996, d = r(37.5, 47), x = Math.cos(a) * d, z = Math.sin(a) * d;
+    const genre = Math.sin(a) > r(-0.2, 1) ? loin.length - 1 : i % Math.max(1, loin.length - 1);
+    if (t.versMer(x, z) < -3) planterUn(loin[genre], x, z, r(1.2, 2));
   }
   for (const [g, l] of lieux) planter(groupe, g, effacable, l);
 
   // Herbe et fleurs : un carré qui se déplace avec le cheval
-  const { fleur, tige } = formeFleurLegere();
-  const brins = formeTouffe();
+  const { brin: brins, fleur, tige } = p;
   // Éclairée comme le sol, l'herbe s'y fond mieux
   brins.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(brins.attributes.position.count).fill([0, 1, 0]).flat(), 3));
   const herbe = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -304,7 +336,7 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
   const semis = [
     { m: new THREE.InstancedMesh(brins, herbe, 780), n: 780, graine: 5, fleurs: false },
     { m: new THREE.InstancedMesh(fleur, herbe, 260), n: 260, graine: 6, fleurs: true },
-    { m: new THREE.InstancedMesh(tige, herbe, 260), n: 260, graine: 6, fleurs: true },
+    ...(tige ? [{ m: new THREE.InstancedMesh(tige, herbe, 260), n: 260, graine: 6, fleurs: true }] : []),
   ].map((s) => {
     const h = des(s.graine);
     s.m.frustumCulled = false;
@@ -313,11 +345,11 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
     return { ...s, base: Array.from({ length: s.n }, () => [h(0, HERBE), h(0, HERBE), h(0, 6), h(0.75, 1.5) * (s.fleurs ? 1.45 : 1)]), case: new Int32Array(s.n * 2).fill(1e6) };
   });
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Vector3(), C = new THREE.Color();
-  const teintes = ['#ffffff', '#ffb3d1', '#ffe27a', '#c9b3ff', '#ff9e9e'];
+  const { teintes } = p;
   /** Y a-t-il de l'herbe ici ? Ni sur le chemin, ni dans l'eau, ni dans la grange. */
-  const pousse = (x: number, z: number) =>
-    !(Math.hypot(x, z) > 45 || ecart(x, z, ETANG.x, ETANG.z) < ETANG.r + 0.9 || ecart(x, z, GRANGE.x, GRANGE.z) < 3.4 || dansLeau(x, z) ||
-      loinDe(CHEMIN, x, z) < 0.85 || loinDe(ALLEE, x, z) < 0.95 || RUISSEAUX.some((l) => loinDe(l, x, z) < 1.05) || SAUTS.some((s) => projeter(s.a, s.b, x, z).d < 0.4));
+  const pousse = (x: number, z: number, fleur: boolean) =>
+    !(Math.hypot(x, z) > 45 || t.loinEtang(x, z) < 0.9 || ecart(x, z, GRANGE.x, GRANGE.z) < 3.4 || t.dansLeau(x, z) || loinDe(t.chemin, x, z) < 0.85 || loinDe(ALLEE, x, z) < 0.95 ||
+      t.loinRuisseau(x, z) < 1.05 || t.sauts.some((s) => projeter(s.a, s.b, x, z).d < 0.4) || t.objets.some((o) => ecart(x, z, o.x, o.z) < o.r)) && (p.pousse?.(x, z, fleur, t) ?? true);
   /** Les fleurs poussent en taches de couleur. */
   const champ = (x: number, z: number) => Math.sin(x * 0.31 + 2) * Math.cos(z * 0.27) + 0.6 * Math.sin(x * 0.7 + z * 0.5);
   const semer = (cx: number, cz: number) => {
@@ -330,8 +362,8 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
         s.case[i * 2] = kx;
         s.case[i * 2 + 1] = kz;
         const x = bx + kx * HERBE, z = bz + kz * HERBE, f = champ(x, z);
-        const t = !pousse(x, z) || (s.fleurs && f < 0.1) ? 0 : taille;
-        s.m.setMatrixAt(i, M.compose(V.set(x, hauteur(x, z), z), Q.setFromAxisAngle(HAUT, tour), E.setScalar(t)));
+        const grand = !pousse(x, z, s.fleurs) || (s.fleurs && f < p.rare) ? 0 : taille;
+        s.m.setMatrixAt(i, M.compose(V.set(x, hauteur(x, z), z), Q.setFromAxisAngle(HAUT, tour), E.setScalar(grand)));
         if (s.fleurs) s.m.setColorAt(i, C.set(s.m.geometry === tige ? '#ffffff' : teintes[Math.floor((x * 0.11 + z * 0.07 + i * 0.13 + 40) % teintes.length)]));
         change++;
       }
@@ -355,7 +387,9 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
   arcEnCiel.visible = false;
   ciel.add(arcEnCiel);
 
-  const soleil = creerLumieres(groupe);
+  if (p.chute) groupe.add(creerChute(p.chute));
+
+  const soleil = creerLumieres(groupe, p.lumiere);
   const versSoleil = soleil.position.clone();
   groupe.add(soleil.target);
   scene.add(groupe);
@@ -363,14 +397,15 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
   return {
     groupe,
     soleil,
-    fond: new THREE.Color('#5db4ec'),
-    brume: new THREE.Fog('#cfeaf4', 22, 62),
+    fond: new THREE.Color(p.ciel[0]),
+    brume: new THREE.Fog(...p.brume),
     angles: [-Infinity, Infinity],
     hauteurs: [0, 1],
-    avancer(t) {
-      const dt = Math.min(0.3, t - commun.temps.value);
-      commun.temps.value = t;
-      nuages.rotation.y = t * 0.006;
+    avancer(temps) {
+      const dt = Math.min(0.3, temps - commun.temps.value);
+      commun.temps.value = temps;
+      nuages.rotation.y = temps * 0.006;
+      vagues?.position.setZ(Math.sin(temps * 0.8) * 0.28);
       if (arcEnCiel.visible && matArc.opacity < 0.62) matArc.opacity += dt * 0.35;
     },
     densite(d) { for (const s of semis) s.m.count = Math.round(s.n * d); },
@@ -393,13 +428,4 @@ export function construirePreBalade(scene: THREE.Scene): DecorBalade {
       arcEnCiel.rotation.y = cap + Math.PI;
     },
   };
-}
-
-/** Fleur simplifiée : on en voit des centaines à la fois. */
-function formeFleurLegere() {
-  const l: THREE.BufferGeometry[] = [], blanc = new THREE.Color('#ffffff'), jaune = new THREE.Color('#ffd24d');
-  const tige = uni(new THREE.CylinderGeometry(0.008, 0.01, 0.2, 3, 1, true).translate(0, 0.1, 0), '#62a946');
-  for (let i = 0; i < 5; i++) l.push(colorer(new THREE.OctahedronGeometry(0.046).scale(1, 0.4, 0.72).translate(0.046, 0, 0).rotateZ(0.3).rotateY((i / 5) * Math.PI * 2).translate(0, 0.205, 0), () => blanc));
-  l.push(colorer(new THREE.OctahedronGeometry(0.036).scale(1, 0.7, 1).translate(0, 0.22, 0), () => jaune));
-  return { fleur: mergeGeometries(l), tige };
 }

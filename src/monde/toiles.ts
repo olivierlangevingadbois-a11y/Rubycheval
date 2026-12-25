@@ -82,6 +82,40 @@ export const TOILES: Toile[] = [
     },
   },
   {
+    id: 'foret', nom: 'Forêt',
+    peindre(c) {
+      degrade(c, 0, SOL + 10, '#8ecbe0', '#cfe9dc', '#fdf0c8');
+      const r = des(8), feuillage = ['#f0a04b', '#ffc94f', '#d9603a', '#c0d070', '#f7ad52'];
+      // Trois rangées d'arbres, de plus en plus proches
+      for (const [y, t, n, voile] of [[545, 0.7, 17, 0.5], [566, 1, 11, 0.22], [600, 1.5, 6, 0]]) {
+        for (let i = 0; i < n; i++) {
+          const x = (i + 0.5 + r(-0.25, 0.25)) * (L / n);
+          if (t > 1.2 && x > 480 && x < 920) continue; // la place du cheval
+          c.fillStyle = '#8a5c3e';
+          c.fillRect(x - 9 * t, y - 150 * t, 18 * t, 152 * t);
+          const f = feuillage[(i * 3 + Math.round(t * 2)) % 5];
+          for (const [dx, dy, q] of [[-42, -140, 44], [42, -136, 42], [0, -188, 54], [-24, -166, 46], [28, -170, 44]]) rond(c, x + dx * t, y + dy * t, q * t, f);
+          for (const [dx, dy, q] of [[-18, -200, 22], [24, -182, 16], [-46, -152, 15]]) rond(c, x + dx * t, y + dy * t, q * t, 'rgb(255 240 190 / 0.4)');
+        }
+        c.fillStyle = `rgb(253 240 200 / ${voile})`;
+        c.fillRect(0, 0, L, 560);
+      }
+      degrade(c, SOL + 4, H, '#c9c45c', '#a9bd58', '#8fae4c');
+      semer(9, 210, (x, y, t, i) => {
+        c.save();
+        c.translate(x, y + 12);
+        c.rotate(i * 1.7);
+        rond(c, 0, 0, 7 * t, feuillage[i % 5], 3.4 * t);
+        c.restore();
+      });
+      for (const [x, y, t] of [[548, 640, 1.5], [598, 662, 0.95], [880, 636, 1.1], [330, 780, 2], [1090, 820, 2.1]]) {
+        trace(c, `M${x - 11 * t} ${y} Q${x - 5 * t} ${y - 24 * t} ${x - 8 * t} ${y - 36 * t} H${x + 8 * t} Q${x + 5 * t} ${y - 24 * t} ${x + 11 * t} ${y} Z`, '#fff3e0');
+        trace(c, `M${x - 34 * t} ${y - 32 * t} C${x - 30 * t} ${y - 78 * t} ${x + 30 * t} ${y - 78 * t} ${x + 34 * t} ${y - 32 * t} Q${x} ${y - 22 * t} ${x - 34 * t} ${y - 32 * t} Z`, '#e2453f');
+        for (const [dx, dy, q] of [[-15, -44, 5], [3, -56, 6], [18, -42, 4.5]]) rond(c, x + dx * t, y + dy * t, q * t, '#fff8ea');
+      }
+    },
+  },
+  {
     id: 'plage', nom: 'Plage',
     peindre(c) {
       degrade(c, 0, 470, '#3fa9ea', '#8ad6fa', '#e6f8ff');
@@ -220,14 +254,17 @@ export const TOILES: Toile[] = [
 ];
 
 /** Petite image d'une toile, pour son bouton. */
-export function vignette(t: Toile) {
-  const k = document.createElement('canvas');
-  k.width = k.height = 176;
+export const vignette = (t: Toile) => peindreVignette(t.id, 176).toDataURL('image/jpeg', 0.85);
+
+/** Le plus joli coin d'une toile, en carré. */
+export function peindreVignette(id: string, cote: number) {
+  const t = TOILES.find((x) => x.id === id)!, k = document.createElement('canvas');
+  k.width = k.height = cote;
   const c = k.getContext('2d')!;
-  c.scale(176 / 440, 176 / 440);
+  c.scale(cote / 440, cote / 440);
   c.translate(t.id === 'chateau' || t.id === 'nuit' ? -720 : t.id === 'neige' || t.id === 'plage' ? -310 : -480, -262);
   t.peindre(c);
-  return k.toDataURL('image/jpeg', 0.85);
+  return k;
 }
 
 export interface StudioPhoto extends Decor { tendre(id: string): void }

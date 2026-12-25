@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Rubycheval</title>
-    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse, on le lave avec de la mousse, on cure ses sabots, on nettoie sa stalle, on tresse sa crinière, on le caresse et on le met au dodo. Dans un pré fleuri, on crée son cheval : taille, robe, crinière, marques blanches et nom. À la sellerie, on l'habille : selle, couverture, bonnet, lunettes, rubans, fleurs, corne de licorne et ailes. En balade, on touche le sol d'un grand pré et le cheval y va, au pas, au trot ou au galop : il saute les troncs et le ruisseau, croque des pommes, trouve des fers à cheval dorés et rencontre des lapins, des canards, un renard et un faon. De nouveaux chevaux arrivent dans la cour de l'écurie, jusqu'à six. Un album garde trente autocollants à trouver et les photos prises en balade ou devant des décors peints : plage, neige, château, nuit étoilée." />
+    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse, on le lave avec de la mousse, on cure ses sabots, on nettoie sa stalle, on tresse sa crinière, on le caresse et on le met au dodo. Dans un pré fleuri, on crée son cheval : taille, robe, crinière, marques blanches et nom. À la sellerie, on l'habille : selle, couverture, bonnet, lunettes, rubans, fleurs, corne de licorne et ailes. En balade, on touche le sol d'un grand pré et le cheval y va, au pas, au trot ou au galop : il saute les troncs et le ruisseau, croque des pommes, trouve des fers à cheval dorés et rencontre des lapins, des canards, un renard et un faon. D'autres chemins s'ouvrent avec l'amitié : une forêt d'automne avec un hibou et un hérisson, une plage avec des crabes et des dauphins, une montagne enneigée avec des pingouins sur la glace, un renne et un bonhomme de neige. De nouveaux chevaux arrivent dans la cour de l'écurie, jusqu'à six. Un album garde quarante-deux autocollants à trouver et les photos prises en balade ou devant des décors peints : forêt, plage, neige, château, nuit étoilée." />
   </head>
   <body>
     <canvas id="scene" aria-label="Un cheval dans un pré fleuri"></canvas>
@@ -35,6 +35,7 @@
           <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="28" width="84" height="56" rx="13" fill="#f2668b"/><path d="M34 29 L40 16 H60 L66 29 Z" fill="#d94873"/><rect x="8" y="46" width="84" height="16" fill="#ffb3cb"/><circle cx="50" cy="56" r="23" fill="#fff8ea"/><circle cx="50" cy="56" r="16" fill="#3a4a94"/><circle cx="50" cy="56" r="8" fill="#141b4d"/><circle cx="44" cy="50" r="4.5" fill="#fff"/><circle cx="79" cy="38" r="4.5" fill="#ffd34d"/></svg>
         </button>
       </div>
+      <div id="chemins" role="group" aria-label="Où veux-tu aller ?"></div>
       <button id="declic" aria-label="Prendre la photo">
         <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="28" width="84" height="56" rx="13" fill="#f2668b"/><path d="M34 29 L40 16 H60 L66 29 Z" fill="#d94873"/><rect x="8" y="46" width="84" height="16" fill="#ffb3cb"/><circle cx="50" cy="56" r="23" fill="#fff8ea"/><circle cx="50" cy="56" r="16" fill="#3a4a94"/><circle cx="50" cy="56" r="8" fill="#141b4d"/><circle cx="44" cy="50" r="4.5" fill="#fff"/><circle cx="79" cy="38" r="4.5" fill="#ffd34d"/></svg>
       </button>
@@ -71,6 +72,9 @@
         </button>
         <button id="fermer-album" class="carre" aria-label="Fermer l'album">
           <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M60 24 L32 50 L60 76" fill="none" stroke="#5b3524" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <button id="tourner" class="fleche" aria-label="Tourner la page">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M40 24 L68 50 L40 76" /></svg>
         </button>
         <div id="agrandie" hidden>
           <img id="grande" alt="Photo agrandie" />
