@@ -2,6 +2,7 @@
 
 export const PHRASES = {
   'acc-01': 'Bonjour Ruby !',
+  'acc-03': 'Tes chevaux sont contents de te voir !',
   'acc-04': "On retourne à l'écurie !",
   'env-01': 'Ton cheval a faim !',
   'env-02': 'Ton cheval a soif !',
@@ -95,6 +96,12 @@ export const PHRASES = {
   'bal-19': 'Quelle belle balade !',
   'bal-20': "On rentre à l'écurie ?",
   'bal-21': 'Tu les as tous trouvés ! Oh, un arc-en-ciel !',
+  'rec-01': 'Un nouvel autocollant !',
+  'rec-02': 'Voici ton album.',
+  'rec-03': 'Clic ! Quelle belle photo !',
+  'rec-05': "Un nouveau cheval arrive à l'écurie !",
+  'rec-08': 'Choisis un beau décor pour la photo !',
+  'rec-09': 'Quel cheval veux-tu voir ?',
 } as const;
 
 export type CodePhrase = keyof typeof PHRASES;

@@ -69,11 +69,12 @@ Le jeu n'a aucun des mécanismes habituels pour faire revenir les joueurs :
 | Écran | Ce qu'on y voit et ce qu'on y fait |
 |---|---|
 | **Accueil** | Le cheval de Ruby en 3D qui la salue, et le bouton « Appuie pour jouer » |
-| **L'écurie** | Une grange 3D avec les stalles. Une bulle d'envie flotte au-dessus des chevaux. On touche un cheval pour s'en occuper. Des portes mènent au pré (balade) et à la sellerie, et un livre ouvre l'album. |
+| **La cour** | L'écurie vue de dehors, avec un box par cheval. On touche un cheval pour s'en occuper. Un livre ouvre l'album, et l'appareil photo mène au studio. |
 | **Soins** | Le cheval de près, dans sa stalle, avec la barre d'outils en bas de l'écran |
 | **La sellerie** | Création et personnalisation d'un cheval, qui tourne sur un plateau |
 | **La balade** | Un petit monde ouvert en 3D : le pré, puis la forêt, la plage, la montagne |
 | **L'album** | Les autocollants et les photos |
+| **Le studio photo** | Le cheval devant une toile peinte. Ruby choisit le décor et la pose. |
 | **Coin des parents** | Volume, sauvegarde, gestion des chevaux. On l'ouvre en maintenant un cadenas, puis en répondant à une addition. |
 
 ### 3.2 Les soins (en 3D)
@@ -118,7 +119,7 @@ qu'elle a touchée.
 - **Accessoires** : licol, tapis, selle, couverture, bonnet, rubans, fleurs, lunettes de
   soleil, **corne de licorne**, **ailes** (pour l'apparence seulement).
 - **Plusieurs chevaux** : Ruby commence avec un cheval. Un nouveau arrive à chaque palier
-  d'amitié, jusqu'à 4 à 6 chevaux.
+  d'amitié, jusqu'à 6 chevaux.
 - **Plus tard** : un poulain.
 
 ### 3.5 Récompenses et petits plus
@@ -143,7 +144,7 @@ qu'elle a touchée.
 | Installation sur la Fire | **Une application Android (APK)** créée avec Capacitor | Une vraie icône, hors-ligne, sans navigateur, ajoutable au profil Amazon Kids |
 | Fabrication de l'APK | GitHub Actions, avec l'APK publié dans une « Release » | Rien à installer chez toi |
 | Tests rapides | La version web, ouverte dans le navigateur Silk de la Fire | Essayer sans réinstaller |
-| Sauvegarde | `localStorage` dans l'app, avec un numéro de version et des migrations | Simple et suffisant |
+| Sauvegarde | IndexedDB dans l'app (avec une copie dans `localStorage`), un numéro de version et des migrations | Écrite tout de suite, même si le jeu est fermé d'un coup |
 
 *Alternative écartée : Godot.* Il est plus lourd à monter ici, et plus difficile pour Claude
 de vérifier visuellement ce qu'il produit. Avec Three.js, Claude peut prendre des captures
@@ -279,8 +280,8 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0 à 5 sont faites. Ruby peut créer son cheval, en prendre soin de toutes les
-façons prévues, partir en balade et le mettre au dodo. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
+**État :** les phases 0 à 6 sont faites. Ruby peut créer ses chevaux, en prendre soin de toutes les
+façons prévues, partir en balade, adopter jusqu'à six chevaux et remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
 
 | Phase | Contenu | Taille |
 |---|---|---|
@@ -290,7 +291,7 @@ façons prévues, partir en balade et le mettre au dodo. Il reste à mesurer la 
 | **3. Création et sellerie** ✅ | Création d'un cheval : silhouette, robe, crinière, marques, nom. Les accessoires, dont la corne et les ailes. | M |
 | **4. La balade** ✅ | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
 | **5. L'écurie complète** ✅ | Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
-| **6. Plusieurs chevaux et album** | La grange avec une stalle par cheval. L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
+| **6. Plusieurs chevaux et album** ✅ | La grange avec une stalle par cheval. L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
 | **7. Extras** (au choix) | Forêt, plage, neige. Poulain. Spectacle. Mini-jeux (compter, couleurs). Thèmes de saison. | à la carte |
 
 **Version « cadeau » minimale : phases 0 à 3.** Ruby a son propre cheval en 3D, elle peut le
@@ -379,6 +380,28 @@ créer, le décorer et en prendre soin.
   une nouvelle série d'envies commence.
 - **Le coin des parents** : volume de la voix et des bruits, images par seconde, code de sauvegarde
   à copier, et remise à zéro. Le nom et le look du cheval se changent déjà dans le jeu.
+
+### Ce que la phase 6 a précisé
+
+- **Une cour ensoleillée plutôt qu'une grange.** On voit tous les chevaux d'un coup, chacun à la
+  porte de son box de couleur avec son nom. Le bouton maison remonte toujours d'un cran : de la
+  balade à la stalle, de la stalle à la cour.
+- **L'adoption suit l'amitié totale** de tous les chevaux : à 8, 24, 48, 80 et 120 points. Le
+  nouveau cheval attend dans la cour aussi longtemps qu'il faut. Ruby choisit tout son look et son
+  nom, et elle peut revenir en arrière sans rien perdre. Un cœur qui se remplit montre où en est
+  le prochain.
+- **Chaque cheval a sa propre amitié et ses propres envies.** Aucun n'est triste d'attendre.
+- **Trente autocollants, tous des « premières fois ».** Aucun n'expire. Ceux qui manquent se
+  devinent à leur silhouette, et toucher un autocollant gagné redit sa phrase. S'il y en a
+  plusieurs d'un coup, ils défilent plus vite et la phrase n'est dite qu'une fois.
+- **Le studio photo** : six toiles peintes et six poses. L'appareil est aussi là pendant la balade.
+  L'album garde les 40 dernières photos, sur la tablette seulement : elles ne sont pas dans le
+  code de sauvegarde.
+- **La sauvegarde a changé de place.** En testant les photos, on a vu que `localStorage` pouvait
+  perdre les derniers moments si le jeu était fermé d'un coup. Tout est maintenant écrit
+  immédiatement dans IndexedDB, et les anciennes parties sont reprises telles quelles.
+- **Des chevaux allégés dans la cour** : environ trois fois moins de triangles, et des ombres
+  recalculées une image sur trois.
 
 ## 7. Essayer le jeu sur la tablette
 

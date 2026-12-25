@@ -16,7 +16,7 @@ const ouvrir = async (ctx, req = 'nom=Lune') => {
 };
 const nouveau = () => n.newContext({ viewport: { width: 560, height: 350 } });
 const amitie = (p) => p.evaluate(() => JSON.parse(localStorage.rubycheval ?? '{"chevaux":[{"amitie":0}]}').chevaux[0].amitie);
-const attendre = (p, f, arg) => p.waitForFunction(f, arg, { timeout: 30000, polling: 100 }).then(() => true, () => false);
+const attendre = (p, f, arg, timeout = 30000) => p.waitForFunction(f, arg, { timeout, polling: 100 }).then(() => true, () => false);
 const plus = (p, v) => attendre(p, (v) => JSON.parse(localStorage.rubycheval ?? '{"chevaux":[{"amitie":0}]}').chevaux[0].amitie >= v, v);
 const bouton = async (p, k) => { const b = await p.locator('#outils .outil').nth(k).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const clic = (p, ...liste) => p.evaluate((l) => l.forEach((x) => document.querySelector(x).click()), liste);
@@ -35,7 +35,93 @@ const prendre = async (p, nom) => {
 };
 const libre = (p) => attendre(p, () => !jeu.soins.occupe);
 const dit = (p, texte) => attendre(p, (t) => document.querySelector('#legende').textContent.replaceAll('\u00a0', ' ').includes(t), texte);
+const sauve = (p) => p.evaluate(() => JSON.parse(localStorage.rubycheval));
 const essais = {
+  async cour() {
+    const c = await nouveau();
+    await c.addInitScript(() => localStorage.rubycheval ??= '{"version":1,"actif":"cheval-1","chevaux":[{"id":"cheval-1","nom":"Lune","robe":"palomino","amitie":7}]}');
+    let p = await ouvrir(c, 'envie=carotte');
+    verif('avec un seul cheval, on va droit à la stalle', await lieu(p, 'stalle'));
+    await p.waitForSelector('#bulle.visible');
+    await prendre(p, 'Carotte');
+    verif("à 8 points d'amitié, un nouveau cheval s'annonce", await attendre(p, () => document.querySelector('#maison').hasAttribute('data-cadeau')));
+    verif('et on le dit', await dit(p, 'Un nouveau cheval'));
+    await clic(p, '#maison');
+    await lieu(p, 'cour');
+    const boxes = () => p.evaluate(() => [...document.querySelectorAll('#boxes button')].map((b) => b.className).join());
+    verif('il attend dans la cour, à côté du premier', (await boxes()) === 'cheval,visiteur', await boxes());
+    // On touche pour vrai : le bouton doit être bien placé sur le box
+    const toucher = async (k) => { const b = await p.locator('#boxes button').nth(k).boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height * 0.4); };
+    await toucher(1);
+    await lieu(p, 'pre');
+    verif('sa robe est différente', (await p.evaluate(() => jeu.ami.robe)) !== 'palomino');
+    await clic(p, '#precedent');
+    verif("on peut changer d'avis : rien n'est perdu", (await lieu(p, 'cour')) && (await sauve(p)).chevaux.length === 1 && (await boxes()) === 'cheval,visiteur');
+    await toucher(1);
+    await lieu(p, 'pre');
+    await clic(p, '#choix button:nth-child(2)', '#suivant', '#choix button:nth-child(6)', '#suivant', '#suivant', '#suivant', '#choix button:nth-child(7)', '#suivant');
+    await lieu(p, 'stalle');
+    let x = await sauve(p);
+    verif('le nouveau cheval est adopté', x.chevaux.length === 2 && x.actif === 'cheval-2' && x.chevaux[1].nom === 'Biscuit' && x.chevaux[1].robe === 'pie' && x.autocollants.includes('adoption'), JSON.stringify(x.chevaux[1]));
+    verif('la maison est là, et ne brille plus', (await p.locator('#maison').isVisible()) && !(await p.locator('#maison[data-cadeau]').count()));
+    await clic(p, '#maison');
+    await lieu(p, 'cour');
+    verif('le prochain box montre un cœur', (await boxes()) === 'cheval,cheval,prochain', await boxes());
+    await toucher(0);
+    await lieu(p, 'stalle');
+    verif('on retrouve le premier cheval', (await p.locator('#plaque').textContent()) === 'Lune' && (await sauve(p)).actif === 'cheval-1');
+    const avant = (await sauve(p)).chevaux.map((h) => h.amitie);
+    await prendre(p, 'Pomme');
+    await plus(p, avant[0] + 1);
+    x = await sauve(p);
+    verif("chacun garde sa propre amitié", x.chevaux[0].amitie > avant[0] && x.chevaux[1].amitie === avant[1], x.chevaux.map((h) => h.amitie).join());
+    await p.close();
+    p = await ouvrir(c, '');
+    verif('la fois suivante, on arrive dans la cour', await lieu(p, 'cour'));
+    await p.evaluate(() => dispatchEvent(new Event('retour')));
+    verif('le bouton retour mène au dernier cheval', (await lieu(p, 'stalle')) && (await p.locator('#plaque').textContent()) === 'Lune');
+  },
+  async album() {
+    const c = await nouveau();
+    await c.addInitScript(() => localStorage.rubycheval ??= '{"version":1,"actif":"cheval-1","chevaux":[{"id":"cheval-1","nom":"Lune"}]}');
+    let p = await ouvrir(c, 'envie=carotte');
+    await p.waitForSelector('#bulle.visible');
+    await prendre(p, 'Carotte');
+    verif('la première carotte donne un autocollant', await attendre(p, () => jeu.partie.autocollants.join() === 'carotte'));
+    verif('il apparaît, puis la voix le dit', (await dit(p, 'Un nouvel autocollant')) && (await p.locator('#gain canvas').count()) === 1);
+    await attendre(p, () => !jeu.soins.occupe);
+    await clic(p, '#maison');
+    await lieu(p, 'cour');
+    await clic(p, '#ouvrir-album');
+    verif("l'album montre 30 places, dont une gagnée", await attendre(p, () => document.querySelectorAll('#livre canvas').length === 30 && document.querySelectorAll('#livre button:not([aria-label$="trouver"])').length === 1, null, 80000)); // sans carte graphique, les 30 dessins prennent du temps
+    await p.locator('#livre button').first().click();
+    verif('toucher un autocollant redit sa phrase', await dit(p, 'Il adore les carottes'));
+    await p.evaluate(() => dispatchEvent(new Event('retour')));
+    verif("le bouton retour ferme l'album", (await p.locator('#boxes button').first().isVisible()) && !(await p.locator('#album').isVisible()));
+    await clic(p, '#photographe');
+    verif('on entre dans le studio photo', await lieu(p, 'photo'));
+    await clic(p, '#choix button:nth-child(4)', '#themes button:nth-child(2)', '#choix button:nth-child(4)');
+    await p.waitForTimeout(400);
+    await p.locator('#declic').click();
+    const cles = () => p.evaluate(() => new Promise((fini) => { const d = indexedDB.open('rubycheval'); d.onsuccess = () => { const r = d.result.transaction('tout').objectStore('tout').count(IDBKeyRange.bound('photo-', 'photo-z')); r.onsuccess = () => { d.result.close(); fini(r.result); }; }; }));
+    verif('la photo est gardée', (await cles()) === 1 && (await dit(p, 'Quelle belle photo')));
+    await clic(p, '#maison');
+    await lieu(p, 'cour');
+    verif('le cheval est redescendu', (await p.evaluate(() => jeu.cheval().groupe.position.y)) === 0);
+    await p.close();
+    p = await ouvrir(c, 'lieu=balade');
+    await lieu(p, 'balade');
+    await p.waitForTimeout(700);
+    await p.locator('#declic').click();
+    verif('on peut aussi prendre une photo en balade', (await cles()) === 2, String(await cles()));
+    await p.evaluate(() => jeu.album.ouvrir('photos'));
+    verif("les photos sont dans l'album", (await p.locator('.cliche').count()) === 2);
+    await p.locator('.cliche').first().click();
+    await p.locator('#jeter').click();
+    verif('jeter demande un deuxième toucher', (await cles()) === 2);
+    await p.locator('#jeter').click();
+    verif('puis la photo est enlevée', (await cles()) === 1 && (await p.locator('.cliche').count()) === 1);
+  },
   async laver() {
     const p = await ouvrir(await nouveau(), 'nom=Lune&envie=laver&porte=selle');
     await p.waitForSelector('#bulle.visible');
@@ -78,6 +164,7 @@ const essais = {
     await clic(p, '#maison');
     await lieu(p, 'stalle');
     verif('partir au milieu ne perd rien : il en reste deux', (await p.evaluate(() => jeu.crottins.tas.length)) === 2);
+    await attendre(p, () => Math.abs(jeu.vue.zoom - jeu.vue.zoomVoulu) < 0.01); // la caméra se place
     await p.mouse.click(...(await tas(1)));
     verif('toucher un crottin suffit, sans prendre la pelle', await attendre(p, () => jeu.soins.outil === 'stalle'));
     for (const i of [0, 1]) { await p.waitForTimeout(1200); if (await p.evaluate((i) => jeu.crottins.tas[i]?.t < 0, i)) await p.mouse.click(...(await tas(i))); }

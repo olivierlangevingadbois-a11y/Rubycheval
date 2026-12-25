@@ -1,5 +1,6 @@
 // Sauvegarde du jeu dans la tablette. Une sauvegarde abîmée ne bloque jamais le jeu.
 
+import { coffre } from './coffre';
 import { accessoire, basculer, TEINTES } from '../data/accessoires';
 import { LONGUEUR_NOM } from '../data/noms';
 import { basculerMarque, CRINIERES, MARQUES, ROBES, type Apparence } from '../data/robes';
@@ -26,6 +27,8 @@ export interface Partie {
   chevaux: ChevalSauve[];
   /** Le cheval dont Ruby s'occupe en ce moment. */
   actif: string;
+  /** Les autocollants déjà gagnés. */
+  autocollants: string[];
   reglages: Reglages;
 }
 
@@ -33,6 +36,7 @@ export const nouvellePartie = (): Partie => ({
   version: VERSION,
   chevaux: [{ id: 'cheval-1', nom: '', silhouette: 'cheval', robe: 'alezan', criniere: 'dore', marques: [], accessoires: [], teinte: 'rose', amitie: 0 }],
   actif: 'cheval-1',
+  autocollants: [],
   reglages: { voix: 1, bruits: 1 },
 });
 
@@ -68,6 +72,7 @@ export function lirePartie(texte: string | null): Partie {
       version: Math.max(VERSION, Number(p.version) || 0),
       chevaux,
       actif: chevaux.some((c) => c.id === p.actif) ? p.actif! : chevaux[0].id,
+      autocollants: [...new Set(mots(p.autocollants))],
       reglages: { voix: volume(p.reglages?.voix), bruits: volume(p.reglages?.bruits) },
     };
   } catch {
@@ -88,17 +93,35 @@ export function decoder(code: string): Partie | null {
   }
 }
 
-export function charger(): Partie {
+// La partie est rangée à deux endroits : le coffre, écrit tout de suite, et localStorage, où sont
+// les parties des premières versions du jeu. `rang` augmente à chaque sauvegarde.
+let rang = 0;
+const rangDe = (texte: string | null) => {
   try {
-    return lirePartie(localStorage.getItem(CLE));
+    return Number(JSON.parse(texte!).rang) || 0;
   } catch {
-    return nouvellePartie(); // stockage bloqué (aperçu)
+    return -1;
   }
+};
+export const plusRecente = (a: string | null, b: string | null) => (rangDe(b) > rangDe(a) ? b : a);
+
+export async function charger(): Promise<Partie> {
+  let locale: string | null = null;
+  try {
+    locale = localStorage.getItem(CLE);
+  } catch {
+    // stockage bloqué (aperçu)
+  }
+  const texte = plusRecente(locale, (await coffre.lire('partie'))[0]?.[1] ?? null);
+  rang = Math.max(0, rangDe(texte));
+  return lirePartie(texte);
 }
 
 export function sauver(p: Partie) {
+  const texte = JSON.stringify({ ...p, rang: ++rang });
+  coffre.ecrire('partie', texte);
   try {
-    localStorage.setItem(CLE, JSON.stringify(p));
+    localStorage.setItem(CLE, texte);
   } catch {
     // Pas de stockage : le jeu continue sans sauvegarder
   }

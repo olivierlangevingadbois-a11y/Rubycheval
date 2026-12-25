@@ -1,0 +1,41 @@
+// Ce qui s'affiche sur les box : le nom de chaque cheval, celui qui arrive, et le cœur du prochain.
+
+import * as THREE from 'three';
+import type { Cour } from '../monde/cour';
+
+const $ = (id: string) => document.getElementById(id)!;
+const COEUR = 'M50 88 C-14 46 14 2 50 30 C86 2 114 46 50 88 Z';
+const ETOILE = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#fff8ea"/><path transform="translate(14 11) scale(.72)" d="M50 8 L62 38 L94 40 L69 60 L78 92 L50 74 L22 92 L31 60 L6 40 L38 38 Z" fill="#ffd34d" stroke="#f0a92e" stroke-width="6" stroke-linejoin="round"/></svg>';
+
+export interface Box {
+  nom: string;
+  /** « prochain » : box encore vide, avec un cœur qui se remplit. */
+  genre: 'cheval' | 'visiteur' | 'prochain';
+  plein?: number;
+  toucher(): void;
+}
+
+export function montrerBoxes(liste: Box[]) {
+  $('boxes').replaceChildren(...liste.map(({ nom, genre, plein = 0, toucher }) => {
+    const b = document.createElement('button'), porte = document.createElement('span');
+    b.className = genre;
+    b.setAttribute('aria-label', genre === 'cheval' ? `Aller voir ${nom}` : genre === 'visiteur' ? 'Accueillir un nouveau cheval' : 'Un cheval viendra ici bientôt');
+    if (genre === 'cheval') porte.textContent = nom;
+    else if (genre === 'visiteur') porte.innerHTML = ETOILE;
+    else porte.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="prochain"><rect x="0" y="${92 - 78 * plein}" width="100" height="100"/></clipPath><path d="${COEUR}" fill="#fff8ea" stroke="#fff8ea" stroke-width="14" stroke-linejoin="round"/><path d="${COEUR}" fill="#f3d9cf"/><path d="${COEUR}" fill="#ff5f8a" clip-path="url(#prochain)"/></svg>`;
+    b.append(porte);
+    b.onclick = toucher;
+    return b;
+  }));
+}
+
+const p = new THREE.Vector3();
+/** Garde chaque bouton sur son box, quelle que soit la taille de l'écran. */
+export function placerBoxes(cour: Cour, camera: THREE.Camera) {
+  const ecran = (v: THREE.Vector3) => (p.copy(v).project(camera), [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]);
+  [...$('boxes').children].forEach((b, i) => {
+    const { porte, haut, demi } = cour.reperes(i), [x, y] = ecran(porte), [, h] = ecran(haut), [x2] = ecran(porte.clone().setX(porte.x + demi)), large = (x2 - x) * 2;
+    Object.assign((b as HTMLElement).style, { left: `${x - large / 2}px`, width: `${large}px`, top: `${h}px`, height: `${(y - h) * 1.42}px`, fontSize: `${Math.min(38, large * 0.17, (large * 1.5) / (b.textContent?.length || 1))}px` });
+    ((b as HTMLElement).firstElementChild as HTMLElement).style.top = `${y - h}px`;
+  });
+}

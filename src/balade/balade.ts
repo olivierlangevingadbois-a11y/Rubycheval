@@ -6,6 +6,7 @@ import { auHasard, dire } from '../audio/voix';
 import { bond, coinCoin, croquer, ebrouement, oiseau, petitCri, plouf, reussite, sabot } from '../audio/bruitages';
 import type { Animateur } from '../cheval/animer';
 import type { Cheval } from '../cheval/construire';
+import type { IdAutocollant } from '../data/autocollants';
 import type { CodePhrase } from '../data/phrases';
 import type { Particules } from '../monde/particules';
 import { Animaux, type Famille } from './animaux';
@@ -24,6 +25,8 @@ interface Liens {
   gagner: (points: number) => void;
   /** Nombre de fers trouvés dans cette balade. */
   fers: (n: number) => void;
+  /** Une « première fois », pour l'album. */
+  premier: (id: IdAutocollant) => void;
   /** Le cheval est arrivé à la porte de la grange. */
   rentrer: () => void;
 }
@@ -71,6 +74,7 @@ export class Balade {
     const t = this.trajet;
     t.quandSaute = (genre) => {
       bond();
+      l.premier('saut');
       if (!this.dits.has('hop') || Math.random() < 0.35) this.dire('hop', 'bal-11', true);
       if (genre === 'ruisseau') this.eclabousser(4);
     };
@@ -291,6 +295,7 @@ export class Balade {
       return;
     }
     l.fers(++this.trouves);
+    l.premier('fer');
     l.gagner(1);
     if (this.trouves < FERS) {
       if (!this.dire('fer', 'bal-13')) dire(auHasard(['bra-01', 'bra-03', 'bra-04'] as const));
@@ -299,6 +304,7 @@ export class Balade {
     // Tous trouvés : un arc-en-ciel apparaît
     reussite(true);
     dire('bal-21');
+    l.premier('arc-en-ciel');
     l.particules.lancer('etoile', this.tete, 22);
     this.decor.arcEnCiel(this.angle);
     this.ciel = 6;
@@ -309,6 +315,7 @@ export class Balade {
     if (f === 'canard') coinCoin();
     else if (f !== 'papillon') petitCri(f === 'lapin' ? 1.5 : f === 'renard' ? 1.1 : 0.85);
     this.dire(f, BONJOUR[f]);
+    this.l.premier(f);
   }
 
   /** Caresse pendant une pause. */

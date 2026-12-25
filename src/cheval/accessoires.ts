@@ -415,7 +415,7 @@ const VUES: Record<IdAccessoire, [number, number, number]> = {
   licol: [0.15, -0.95, 0], rubans: [0, 0, 0], fleurs: [0, 0, 0], tresses: [0, -1.57, 0], selle: [0.3, -0.95, 0], tapis: [0.35, -0.95, 0], couverture: [0.35, -0.95, 0],
 };
 /** Image de l'accessoire, dans la couleur choisie. */
-export function photographierAccessoire(photo: Photographe, id: IdAccessoire, teinte: string, a: Anatomie): string {
+export function photographierAccessoire<T>(photo: (...p: Parameters<Photographe>) => T, id: IdAccessoire, teinte: string, a: Anatomie): T {
   const o = new THREE.Group();
   if (id === 'ailes') for (const x of formesAiles(a)) o.add(new THREE.Mesh(x.forme, etoffe('couleurs', '')).translateX(x.epaule[0]));
   else if (id === 'rubans') o.add(new THREE.Mesh(noeud(0.1), etoffe('teinte', teinte)));

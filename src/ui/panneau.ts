@@ -35,6 +35,7 @@ export class Panneau {
   private themes: Theme[] = [];
   private i = 0;
   private fin: (() => void) | null = null;
+  private annuler: (() => void) | null = null;
 
   constructor(private change: (t: Theme) => void) {
     $('suivant').onclick = () => this.avancer(1);
@@ -45,8 +46,10 @@ export class Panneau {
     return !!this.fin;
   }
 
-  montrer(themes: Theme[], fin: (() => void) | null = null, depart = 0) {
+  /** `annuler` : en mode guidé, ce que fait la flèche « retour » à la première étape. */
+  montrer(themes: Theme[], fin: (() => void) | null = null, depart = 0, annuler: (() => void) | null = null) {
     this.themes = themes;
+    this.annuler = annuler;
     this.fin = fin;
     $('ui').toggleAttribute('data-guide', !!fin);
     $('themes').replaceChildren(...themes.map((t, i) => {
@@ -65,7 +68,12 @@ export class Panneau {
 
   /** Étape précédente ou suivante, en mode guidé. */
   avancer(sens: 1 | -1) {
-    if (!this.fin || this.i + sens < 0) return;
+    if (!this.fin) return;
+    if (this.i + sens < 0) {
+      if (!this.annuler) return;
+      this.fin = null;
+      return this.annuler();
+    }
     note(sens > 0 ? 4 : 1);
     if (this.i + sens === this.themes.length) {
       const fin = this.fin;
@@ -105,7 +113,7 @@ export class Panneau {
     [...$('choix').children].forEach((b, k) => b.setAttribute('aria-pressed', String(options[k].choisi)));
     $('suivant').hidden = !this.fin || t.pret?.() === false;
     $('suivant').classList.toggle('fin', this.i === this.themes.length - 1);
-    $('precedent').hidden = !this.fin || this.i === 0;
+    $('precedent').hidden = !this.fin || (this.i === 0 && !this.annuler);
   }
 }
 

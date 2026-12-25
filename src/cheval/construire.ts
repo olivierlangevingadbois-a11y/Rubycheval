@@ -10,6 +10,8 @@ import { matiere } from './matiere';
 import { FINESSE, lire } from './mouler';
 import urlCheval from './moules/cheval.bin?url';
 import urlPoney from './moules/poney.bin?url';
+import urlChevalLoin from './moules/cheval-loin.bin?url';
+import urlPoneyLoin from './moules/poney-loin.bin?url';
 
 interface Moule {
   a: Anatomie;
@@ -17,8 +19,10 @@ interface Moule {
   crins: THREE.BufferGeometry;
 }
 
-const FICHIERS: Record<Silhouette, string> = { cheval: urlCheval, poney: urlPoney };
-const moules = {} as Record<Silhouette, Moule>;
+/** « loin » : trois fois moins de triangles, pour voir toute l'écurie d'un coup. */
+type Modele = Silhouette | `${Silhouette}-loin`;
+const FICHIERS: Record<Modele, string> = { cheval: urlCheval, poney: urlPoney, 'cheval-loin': urlChevalLoin, 'poney-loin': urlPoneyLoin };
+const moules = {} as Record<Modele, Moule>;
 
 /** L'aperçu en une seule page contient les fichiers en base64, sans rien à télécharger. */
 export async function lireFichier(url: string): Promise<ArrayBuffer> {
@@ -29,7 +33,7 @@ export async function lireFichier(url: string): Promise<ArrayBuffer> {
 /** Charge les formes préparées à la fabrication (voir mouler.ts pour le format). */
 export async function chargerMoules() {
   await Promise.all(
-    (Object.keys(FICHIERS) as Silhouette[]).map(async (s) => {
+    (Object.keys(FICHIERS) as Modele[]).map(async (s) => {
       const f = await lireFichier(FICHIERS[s]);
       let o = 0;
       const prendre = <T>(Type: { new (b: ArrayBuffer, o: number, n: number): T; BYTES_PER_ELEMENT: number }, n: number) => {
@@ -49,7 +53,7 @@ export async function chargerMoules() {
         g.userData = { ombre: prendre(Uint8Array, n), t: prendre(Uint8Array, n), nuance: prendre(Uint8Array, n) };
         return g;
       };
-      moules[s] = { a: anatomie(s), corps: partie(), crins: partie() };
+      moules[s] = { a: anatomie(s.replace('-loin', '') as Silhouette), corps: partie(), crins: partie() };
     }),
   );
 }
@@ -188,8 +192,8 @@ export interface Cheval {
   liberer(): void;
 }
 
-export function construireCheval(apparence: Apparence): Cheval {
-  const m = moules[apparence.silhouette];
+export function construireCheval(apparence: Apparence, loin = false): Cheval {
+  const modele: Modele = loin ? `${apparence.silhouette}-loin` : apparence.silhouette, m = moules[modele];
   const { a } = m;
   const os: Record<string, THREE.Bone> = {};
   const liste = a.os.map((o) => {

@@ -126,10 +126,71 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 #outils .page { border-radius: 30%; border-color: #ffd34d; background-color: #ffd34d; margin-right: 1.4vmin; }
 #outils .page:active { transform: translateY(4px) scale(0.95); }
 
-#ui:not([data-lieu='stalle']) .stalle, #ui:not([data-lieu='pre'], [data-lieu='sellerie']) .atelier, #ui:not([data-lieu='balade']) .balade,
-#ui:is([data-lieu='stalle'], [data-lieu=''], [data-lieu='dodo']) #maison, #ui:not([data-lieu='dodo']) :is(#soleil, #zzz), [data-lieu='dodo'] #plaque { display: none; }
+#ui:not([data-lieu='stalle']) .stalle, #ui:not([data-lieu='pre'], [data-lieu='sellerie'], [data-lieu='photo']) .atelier, #ui:not([data-lieu='cour']) .cour, #ui:not([data-lieu='photo'], [data-lieu='balade']) #declic, #ui[data-album] #declic, #ui:not([data-lieu='balade']) .balade,
+#ui:is([data-lieu='cour'], [data-lieu=''], [data-lieu='dodo']) #maison, #ui:not([data-lieu='dodo']) :is(#soleil, #zzz), #ui:is([data-lieu='dodo'], [data-lieu='cour'], [data-lieu='photo']) #plaque, #ui:not([data-album]) #album { display: none; }
 .carre { position: fixed; left: max(16px, env(safe-area-inset-left)); top: 16px; }
 .carre.deux { top: calc(var(--cote) + 34px); }
+.carre.trois { top: calc(var(--cote) * 2 + 52px); }
+/* Un nouveau cheval attend dans la cour */
+#maison[data-cadeau] { overflow: visible; border-color: #ffd34d; animation: battre 1.5s ease-in-out infinite; }
+
+/* La cour : un bouton invisible par box, avec le nom sur la porte */
+#boxes button { position: fixed; border-radius: 18px; }
+#boxes button:active { transform: scale(0.96); }
+#boxes span { position: absolute; left: 50%; transform: translate(-50%, -50%); max-width: 96%; padding: 0.1em 0.5em 0.24em; border-radius: 0.45em; background: linear-gradient(#d39a62, #c08450); border: 0.13em solid #8a5432; color: #fff8ea; text-shadow: 0 2px 0 rgb(91 53 36 / 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#boxes :is(.visiteur, .prochain) span { width: 44%; padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
+#boxes .visiteur span { width: 54%; animation: tournoyer 1.5s ease-in-out infinite; }
+#boxes svg { display: block; width: 100%; overflow: visible; }
+@keyframes tournoyer { 50% { transform: translate(-50%, -50%) scale(1.16) rotate(8deg); } }
+
+/* L'appareil photo */
+#declic {
+  position: fixed;
+  z-index: 1;
+  border: 6px solid var(--creme);
+  background: var(--creme);
+  box-shadow: 0 6px 0 rgb(91 53 36 / 0.32);
+}
+#declic svg { width: 76%; height: 76%; display: block; margin: auto; }
+#declic:active { transform: translateY(4px) scale(0.93); }
+[data-lieu='photo'] #declic { --taille: clamp(88px, 21vmin, 172px); right: max(20px, env(safe-area-inset-right)); top: calc(42% - var(--taille) / 2); width: var(--taille); height: var(--taille); border-radius: 50%; }
+[data-lieu='balade'] #declic { left: max(16px, env(safe-area-inset-left)); top: calc(var(--cote) + 34px); width: var(--cote); height: var(--cote); border-width: 5px; border-radius: 30%; }
+#eclair { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+#tirage { position: fixed; left: 50%; top: 46%; width: min(60vw, 84vh); aspect-ratio: 1.5; border: solid #fff; border-width: 2.2vmin 2.2vmin 6vmin; border-radius: 6px; box-sizing: content-box; box-shadow: 0 1vmin 4vmin rgb(91 53 36 / 0.45); opacity: 0; pointer-events: none; }
+#gain { position: fixed; left: 50%; top: 42%; width: 44vmin; aspect-ratio: 1; opacity: 0; pointer-events: none; }
+#gain canvas { width: 100%; height: 100%; }
+
+/* L'album */
+#album { position: fixed; inset: 0; background: #b98a5c radial-gradient(#cfa272, #a87848); }
+#livre {
+  position: fixed;
+  inset: 2.4vmin 2.4vmin 2.4vmin calc(max(16px, env(safe-area-inset-left)) + var(--cote) + 3vmin);
+  display: grid;
+  gap: 1.6vmin;
+  padding: 2.6vmin 3vmin;
+  border-radius: 22px;
+  background: var(--creme);
+  box-shadow: 0 1.2vmin 0 rgb(91 53 36 / 0.35);
+  overflow-y: auto;
+  scrollbar-width: none;
+  touch-action: pan-y;
+}
+#livre.autocollants { grid-template: repeat(5, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); background-image: linear-gradient(90deg, transparent 47.5%, rgb(91 53 36 / 0.17) 50%, transparent 52.5%); }
+#livre.autocollants button { min-width: 0; min-height: 0; display: grid; place-items: center; }
+#livre.autocollants canvas { max-width: 100%; max-height: 100%; min-height: 0; aspect-ratio: 1; }
+#livre.photos { grid-template-columns: repeat(auto-fill, minmax(min(30%, 300px), 1fr)); align-content: start; gap: 3vmin; }
+#livre.photos button { aspect-ratio: 1.36; }
+.cliche { padding: 1.1vmin 1.1vmin 2.8vmin; background: #fff; border-radius: 5px; box-shadow: 0 0.5vmin 1.6vmin rgb(91 53 36 / 0.32); }
+.cliche img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.prendre { border: 5px dashed #e0bfa0; border-radius: 22px; }
+.prendre svg { width: 52%; height: 70%; display: block; margin: auto; }
+#agrandie { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(91 53 36 / 0.75); }
+#grande { width: min(76vw, 122vh); aspect-ratio: 1.5; border: solid #fff; border-width: 2vmin 2vmin 6vmin; border-radius: 6px; box-sizing: content-box; }
+#reduire { right: auto; left: max(20px, env(safe-area-inset-left)); --taille: clamp(64px, 14vmin, 116px); }
+#jeter { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: 18px; width: clamp(56px, 11vmin, 92px); aspect-ratio: 1; border-radius: 50%; background: #c9b49c; transition: background 0.2s, transform 0.2s; }
+#jeter.sur { background: #e2453f; transform: scale(1.25); }
+#jeter svg { display: block; width: 64%; margin: auto; }
+#jeter path + path { fill: none; stroke: #5b3524; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Partir en balade : la porte vers dehors */
 .rond {
@@ -163,12 +224,15 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 #cadenas {
   position: fixed;
   left: max(16px, env(safe-area-inset-left));
-  bottom: calc(clamp(68px, 16vmin, 136px) + 48px);
+  bottom: 18px;
   width: clamp(40px, 7.5vmin, 60px);
   aspect-ratio: 1;
   opacity: 0.6;
   touch-action: none;
 }
+/* Écran étroit : la barre d'outils prend toute la largeur */
+@media (max-aspect-ratio: 13/10) { #cadenas { bottom: calc(clamp(68px, 16vmin, 136px) + 48px); } }
+#ui[data-album] ~ #cadenas { display: none; }
 #cadenas circle { fill: rgb(91 53 36 / 0.45); }
 #cadenas path { fill: none; stroke: var(--creme); stroke-width: 9; }
 #cadenas rect { fill: var(--creme); }
@@ -315,6 +379,8 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 }
 #legende.visible { opacity: 1; }
 
+[data-lieu='cour'] #legende { bottom: 22px; }
+
 /* En balade, le bas de l'écran montre le cheval et le sol */
 [data-lieu='balade'] #legende { bottom: auto; top: calc(var(--cote) + 28px); }
 
@@ -367,5 +433,5 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #accueil:not(:disabled) #jouer, #suivant, #main path, #main circle, #soleil { animation: none; }
+  #accueil:not(:disabled) #jouer, #suivant, #main path, #main circle, #soleil, #maison[data-cadeau], #boxes .visiteur span { animation: none; }
 }

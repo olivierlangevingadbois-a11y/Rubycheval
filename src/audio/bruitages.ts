@@ -297,6 +297,15 @@ export function plop() {
   froissement(t, 0.06, 600, 0.3);
 }
 
+/** Le clic-clac d'un appareil photo. */
+export function declic() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01;
+  froissement(t, 0.035, 3400, 0.8, 1.2);
+  goutte(t, 1500, 700, 0.03, 0.25);
+  froissement(t + 0.09, 0.05, 2300, 0.7, 1.1);
+}
+
 /** De la paille qu'on étale. */
 export function froisserPaille() {
   if (!ctx) return;

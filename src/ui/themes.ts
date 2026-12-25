@@ -4,6 +4,7 @@ import { dire } from '../audio/voix';
 import { ACCESSOIRES, basculer, TEINTES, type IdAccessoire, type Rayon } from '../data/accessoires';
 import { LONGUEUR_NOM, NOMS } from '../data/noms';
 import { basculerMarque, CRINIERES, MARQUES, robe, ROBES, type Silhouette } from '../data/robes';
+import type { Reaction } from '../cheval/animer';
 import type { ChevalSauve } from '../model/sauvegarde';
 import { ecrireNom, type Panneau, type Theme } from './panneau';
 
@@ -129,6 +130,43 @@ export function themesSellerie(ami: ChevalSauve, photo: (id: IdAccessoire) => st
         change('teinte');
         dire(TEINTES.find((t) => t.id === id)!.voix);
       },
+    },
+  ];
+}
+
+export interface Pose {
+  id: string;
+  nom: string;
+  /** Réglages de l'animateur du cheval. */
+  etat: { vitesse?: number; vol?: number; broute?: boolean };
+  /** Réaction qui recommence sans arrêt. */
+  reaction?: Reaction;
+  /** Hauteur au-dessus du sol. */
+  haut?: number;
+}
+export const POSES: Pose[] = [
+  { id: 'sage', nom: 'Bien sage', etat: {} },
+  { id: 'salut', nom: 'Il hennit', etat: {}, reaction: 'hennir' },
+  { id: 'galop', nom: 'Au galop', etat: { vitesse: 5.6 } },
+  { id: 'saut', nom: 'Un grand saut', etat: { vitesse: 4, vol: 0.4 }, haut: 0.42 },
+  { id: 'trot', nom: 'Au trot', etat: { vitesse: 3 } },
+  { id: 'broute', nom: 'Il mange', etat: { broute: true } },
+];
+
+export function themesPhoto(toiles: { id: string; nom: string; image: string }[], poses: string[], tendre: (id: string) => void, poser: (id: string) => void): Theme[] {
+  let toile = toiles[0].id, pose = POSES[0].id;
+  return [
+    {
+      id: 'decor', nom: 'Décor', voix: 'rec-08', angle: 0.7, pres: 0,
+      dessin: '<rect x="8" y="14" width="84" height="72" rx="10" fill="#8fd3f7"/><circle cx="72" cy="32" r="9" fill="#ffd34d"/><path d="M8 66 L34 34 L54 60 L66 48 L92 72 V76 C92 82 88 86 82 86 H18 C12 86 8 82 8 76 Z" fill="#7cc35a"/><path d="M26 44 L34 34 L42 44 L34 48 Z" fill="#fff"/>',
+      options: () => toiles.map((t) => ({ id: t.id, nom: t.nom, fond: `url(${t.image})`, choisi: t.id === toile })),
+      choisir: (id) => tendre((toile = id)),
+    },
+    {
+      id: 'pose', nom: 'Pose', voix: 'bra-04', angle: 0.7, pres: 0,
+      dessin: `<g transform="translate(8 14) rotate(-14 50 50) scale(.86)"><path d="${tete}" fill="#c4692f"/>${oeil}</g><path d="M82 18 L92 8 M86 32 L98 30 M70 10 L72 0" stroke="#ffb52e" stroke-width="6" stroke-linecap="round"/>`,
+      options: () => POSES.map((p, i) => ({ id: p.id, nom: p.nom, fond: poses[i] ? `url(${poses[i]})` : undefined, choisi: p.id === pose })),
+      choisir: (id) => poser((pose = id)),
     },
   ];
 }

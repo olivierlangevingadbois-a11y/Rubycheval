@@ -3,7 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { PHRASES } from '../src/data/phrases';
 import { niveau, progres, seuil } from '../src/model/amitie';
 import { AU_HASARD, Envies, ENVIES_PAR_PARTIE } from '../src/model/envies';
-import { coder, decoder, lirePartie, nouvellePartie } from '../src/model/sauvegarde';
+import { AUTOCOLLANTS } from '../src/data/autocollants';
+import { ACCESSOIRES } from '../src/data/accessoires';
+import { MAX_CHEVAUX, prochain, visite, visiteur } from '../src/model/ecurie';
+import { MAX_PHOTOS, Photos } from '../src/model/photos';
+import type { Coffre } from '../src/model/coffre';
+import { coder, decoder, lirePartie, nouvellePartie, charger, plusRecente } from '../src/model/sauvegarde';
 
 describe('envies', () => {
   it("ne se répètent pas, s'arrêtent d'elles-mêmes, et un soin suffit à les combler", () => {
@@ -102,6 +107,79 @@ describe('sauvegarde', () => {
     const p = lirePartie('{"version":1,"actif":"zzz","chevaux":[{"id":"a","robe":"licorne","criniere":7,"amitie":-4,"nom":"Étoile"}]}');
     expect(p.actif).toBe('a');
     expect(p.chevaux[0]).toMatchObject({ robe: 'alezan', criniere: 'dore', amitie: 0, silhouette: 'cheval', nom: 'Étoile' });
+  });
+});
+
+describe('écurie', () => {
+  it("accueille un cheval par palier d'amitié, jusqu'à six, sans jamais presser", () => {
+    const p = nouvellePartie();
+    p.chevaux[0].nom = 'Lune';
+    const arrivees: number[] = [];
+    for (let points = 0; points <= 400; points++) {
+      p.chevaux[points % p.chevaux.length].amitie++;
+      if (prochain(p) !== null) expect(prochain(p)).toBeLessThanOrEqual(1);
+      if (!visite(p)) continue;
+      arrivees.push(points + 1);
+      const v = visiteur(p);
+      expect(p.chevaux.map((c) => c.id)).not.toContain(v.id);
+      expect(p.chevaux.map((c) => c.robe)).not.toContain(v.robe);
+      p.chevaux.push({ ...v, nom: 'Ami' });
+    }
+    expect(arrivees).toEqual([8, 24, 48, 80, 120]);
+    expect(p.chevaux.length).toBe(MAX_CHEVAUX);
+    expect(prochain(p)).toBeNull();
+    expect(lirePartie(JSON.stringify(p))).toEqual(p);
+  });
+  it('une ancienne partie très avancée voit arriver ses chevaux un par un', () => {
+    const p = nouvellePartie();
+    Object.assign(p.chevaux[0], { nom: 'Lune', amitie: 90 });
+    for (let k = 0; k < 4; k++) {
+      expect(visite(p)).toBe(true);
+      p.chevaux.push({ ...visiteur(p), nom: 'Ami' });
+    }
+    expect(visite(p)).toBe(false);
+    // Tant qu'un cheval n'a pas de nom, personne d'autre n'arrive
+    expect(visite({ ...p, chevaux: [{ ...p.chevaux[0], nom: '', amitie: 500 }] })).toBe(false);
+  });
+});
+
+describe('album', () => {
+  it('a un autocollant pour chaque sorte d’accessoire, sans doublon', () => {
+    const ids: string[] = AUTOCOLLANTS.map((a) => a.id);
+    expect(new Set(ids).size).toBe(30);
+    for (const { place } of ACCESSOIRES) if (place !== 'tresses' && place !== 'licol') expect(ids).toContain(place);
+    expect(lirePartie(JSON.stringify({ ...nouvellePartie(), autocollants: ['pomme', 'pomme', 4] })).autocollants).toEqual(['pomme']);
+  });
+  /** Un coffre en mémoire. */
+  const boite = () => {
+    const m = new Map<string, string>([['partie', '{}']]);
+    const coffre: Coffre = {
+      lire: async (debut) => [...m].filter(([k]) => k.startsWith(debut)).sort(([x], [y]) => (x < y ? -1 : 1)),
+      ecrire: (k, v) => void (v === null ? m.delete(k) : m.set(k, v)),
+    };
+    return { m, coffre };
+  };
+  const relire = async (c: Coffre) => { const a = new Photos(c); await a.charger(); return a.liste; };
+  it('garde les photos dans l’ordre, et laisse partir la plus vieille quand il est plein', async () => {
+    const { m, coffre } = boite(), a = new Photos(coffre);
+    for (let i = 0; i < MAX_PHOTOS + 3; i++) a.ajouter(`data:image/${i}`, 1000); // même si l'heure ne bouge pas
+    expect(a.liste.length).toBe(MAX_PHOTOS);
+    expect(a.liste[0].image).toBe('data:image/3');
+    expect(await relire(coffre)).toEqual(a.liste);
+    a.enlever(a.liste[1].id);
+    expect((await relire(coffre)).map((p) => p.image)).not.toContain('data:image/4');
+    a.vider();
+    expect([...m.keys()]).toEqual(['partie']);
+  });
+  it('reprend la sauvegarde la plus récente, où qu’elle soit', async () => {
+    const vieille = '{"version":1}', un = '{"rang":1}', deux = '{"rang":2}';
+    expect(plusRecente(vieille, null)).toBe(vieille); // une partie des premières versions
+    expect(plusRecente(null, un)).toBe(un);
+    expect(plusRecente(un, deux)).toBe(deux);
+    expect(plusRecente(deux, un)).toBe(deux);
+    expect(plusRecente('abîmé', un)).toBe(un);
+    expect(plusRecente(null, null)).toBeNull();
+    expect((await charger()).chevaux.length).toBe(1); // sans aucun stockage, on joue quand même
   });
 });
 

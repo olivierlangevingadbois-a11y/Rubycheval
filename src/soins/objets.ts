@@ -195,5 +195,6 @@ const MODELES: Record<NomObjet, () => THREE.Group> = { carotte, pomme, foin, eau
 export const creerObjet = (n: NomObjet) => MODELES[n]();
 
 const TOURS: Record<NomObjet, [number, number, number]> = { carotte: [0.5, 2.25, -0.5], pomme: [0.2, 0.3, 0], foin: [0.5, 0.95, 0.5], eau: [0.42, 0.5, 0], brosse: [0.55, 0.5, 0.25], laver: [0.6, 0.45, 0.1], sabots: [0, -0.35, -0.6], stalle: [0.25, 0.65, 0.1], coiffer: [0.1, 0.3, 0.35] };
+export const photographierObjet = <T>(photo: (o: THREE.Object3D, tour: [number, number, number]) => T, n: NomObjet) => photo(creerObjet(n), TOURS[n]);
 export const photographierObjets = (photo: Photographe) =>
-  Object.fromEntries((Object.keys(MODELES) as NomObjet[]).map((n) => [n, photo(creerObjet(n), TOURS[n])])) as Record<NomObjet, string>;
+  Object.fromEntries((Object.keys(MODELES) as NomObjet[]).map((n) => [n, photographierObjet(photo, n)])) as Record<NomObjet, string>;

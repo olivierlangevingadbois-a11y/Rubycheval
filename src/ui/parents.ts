@@ -7,7 +7,8 @@ import { coder, decoder, nouvellePartie, sauver, type Partie } from '../model/sa
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const DUREE = 1200;
 
-export function installerParents(partie: Partie) {
+/** `oublier` : ce qu'il faut effacer en plus de la partie quand on recommence tout. */
+export function installerParents(partie: Partie, oublier: () => void) {
   const cadenas = $('cadenas'), boite = $<HTMLDialogElement>('parents');
   const reponse = $<HTMLInputElement>('reponse'), code = $<HTMLTextAreaElement>('code'), info = $('info');
   const appliquer = () => {
@@ -90,6 +91,7 @@ export function installerParents(partie: Partie) {
   const effacer = $('effacer');
   effacer.onclick = () => {
     if (effacer.textContent === 'Tout recommencer') return void (effacer.textContent = 'Effacer pour de bon ?');
+    oublier();
     relancer({ ...nouvellePartie(), reglages: partie.reglages });
   };
   $('fermer').onclick = () => boite.close();

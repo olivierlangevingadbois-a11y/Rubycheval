@@ -46,7 +46,7 @@ function formePomme() {
   ]);
 }
 /** Un fer à cheval arrondi, ouvert vers le bas, avec ses petits trous. */
-function formeFer() {
+export function formeFer() {
   const pts = Array.from({ length: 13 }, (_, i) => {
     const a = -0.72 + (i / 12) * (Math.PI + 1.44);
     return new THREE.Vector3(Math.cos(a) * 0.25, Math.sin(a) * 0.29, 0);

@@ -329,6 +329,12 @@ export class Crottins {
     const p = new THREE.Vector3();
     return this.tas.filter((x) => x.t < 0).map((x) => ({ x, d: rayon.distanceToPoint(p.copy(x.o.position).setY(0.06)) })).filter((x) => x.d < marge).sort((a, b) => a.d - b.d)[0]?.x;
   }
+  /** Ruby va voir un autre cheval : chacun sa stalle. */
+  vider() {
+    for (const x of this.tas) x.o.removeFromParent();
+    this.tas = [];
+    this.balayer();
+  }
   balayer() {
     this.paille?.removeFromParent();
     this.paille?.dispose();

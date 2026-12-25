@@ -210,6 +210,8 @@ Le jeu les utilise toutes, avec env-06, 07 et 08 du lot 1.
 | rec-05 | Un nouveau cheval arrive à l'écurie ! |
 | rec-06 | Un nouveau chemin est ouvert ! |
 | rec-07 | Un ruban pour ton cheval ! |
+| rec-08 | Choisis un beau décor pour la photo ! |
+| rec-09 | Quel cheval veux-tu voir ? |
 
 ### Le savais-tu ?
 
@@ -226,7 +228,7 @@ Le jeu les utilise toutes, avec env-06, 07 et 08 du lot 1.
 
 ---
 
-**Total : 70 phrases au lot 1 et 48 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+**Total : 70 phrases au lot 1 et 50 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
 environ 15 à 20 minutes par lot, pauses comprises.
 
 **Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval

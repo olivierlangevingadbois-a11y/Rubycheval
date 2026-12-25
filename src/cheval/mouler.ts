@@ -59,7 +59,8 @@ function ranger(m: Maillage, tout: Champ, attache: (p: V3) => [number, number][]
   return [new Uint32Array([n, m.indices.length]), pos, new Uint16Array(m.indices), nor, os, w, ombre, t, nuance];
 }
 
-export function mouler(s: Silhouette): Uint8Array {
+/** `gros` : agrandit les mailles, pour les chevaux qu'on voit de loin. */
+export function mouler(s: Silhouette, gros = 1): Uint8Array {
   const a = anatomie(s);
   const crins = fondre(a.crins);
   const tout: Champ = (x, y, z) => Math.min(a.champ(x, y, z), crins(x, y, z));
@@ -76,9 +77,9 @@ export function mouler(s: Silhouette): Uint8Array {
     return r;
   };
   const parties = [
-    ...ranger(mailler(a.champ, [-0.42, -0.06, -0.78], [0.42, H, 1.35], 0.025), tout, (p) => poids(peau, noms, p), () => [0, 0]),
+    ...ranger(mailler(a.champ, [-0.42, -0.06, -0.78], [0.42, H, 1.35], 0.025 * gros), tout, (p) => poids(peau, noms, p), () => [0, 0]),
     // Les crins du cou suivent exactement la peau : mêmes poids que le corps
-    ...ranger(mailler(crins, [-0.4, 0.1, -1.1], [0.4, H, 1.2], 0.022), tout, (p) => poids(p[2] < -0.5 ? queue : peau, noms, p), meche),
+    ...ranger(mailler(crins, [-0.4, 0.1, -1.1], [0.4, H, 1.2], 0.022 * gros), tout, (p) => poids(p[2] < -0.5 ? queue : peau, noms, p), meche),
   ];
   const caler = (x: number) => Math.ceil(x / 4) * 4;
   const sortie = new Uint8Array(parties.reduce((t, p) => t + caler(p.byteLength), 0));
