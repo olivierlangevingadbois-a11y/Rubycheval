@@ -9,7 +9,9 @@ import { construireCheval, type Cheval } from '../cheval/construire';
 import { Petit } from '../cheval/petit';
 import type { Apparence } from '../data/robes';
 import { MAX_CHEVAUX } from '../model/ecurie';
+import type { Numero } from '../model/spectacle';
 import { brouette, creerObjet } from '../soins/objets';
+import { rangeeCocardes } from '../spectacle/cocarde';
 import { arbre, creerCiel, creerNuages, des, formeTouffe, planter, uni, type Decor } from './pre';
 
 const PAS = 1.32, OUVERTURE = 0.98, PORTE = 0.86, HAUT = 2.12, MUR = 2.75;
@@ -17,11 +19,11 @@ const ROUGES = ['#cf5a4e', '#c8534a', '#d4634f', '#c55048'];
 /** Une couleur par box : Ruby retrouve son cheval sans lire. */
 export const COULEURS_BOX = ['#f58cb8', '#ffc94a', '#62b6f2', '#7fcf74', '#a988ea', '#ff9d57'];
 
-interface Habitant { cle: string; cheval: Cheval; vie: Animateur }
+interface Habitant { cle: string; cheval: Cheval; vie: Animateur; rubans: THREE.Group }
 
 export interface Cour extends Decor {
   /** Installe les chevaux dans leur box, dans l'ordre. Le poulain attend devant le `box` de sa maman. */
-  loger(looks: Apparence[], bebe: { look: Apparence; box: number } | null): void;
+  loger(looks: (Apparence & { rubans?: Numero[] })[], bebe: { look: Apparence; box: number } | null): void;
   /** Montre les `n` premiers box. */
   cadrer(camera: THREE.PerspectiveCamera, n: number): void;
   vivre(dt: number, regard: THREE.Vector3): void;
@@ -204,7 +206,7 @@ export function construireCour(scene: THREE.Scene): Cour {
     loger(looks, bebe) {
       const anciens = new Map(habitants.map((h) => [h.cle, h]));
       habitants = looks.map((look, i) => {
-        const cle = i + JSON.stringify([look.silhouette, look.robe, look.criniere, look.marques, look.accessoires, look.teinte]);
+        const cle = i + JSON.stringify([look.silhouette, look.robe, look.criniere, look.marques, look.accessoires, look.teinte, look.rubans]);
         const deja = anciens.get(cle);
         if (deja) {
           anciens.delete(cle);
@@ -217,11 +219,16 @@ export function construireCour(scene: THREE.Scene): Cour {
         cheval.groupe.rotation.y = [0.12, -0.1, 0.06][i % 3];
         groupe.add(cheval.groupe);
         const vie = new Animateur(cheval);
+        // Ses rubans, accrochés au-dessus de sa porte
+        const rubans = rangeeCocardes(look.rubans ?? [], 0.3, 0.29);
+        rubans.position.set(i * PAS, HAUT + 0.1, 0.14);
+        groupe.add(rubans);
         vie.avancer(1 + i * 1.7, new THREE.Vector3(i * PAS, 1.6, 6));
-        return { cle, cheval, vie };
+        return { cle, cheval, vie, rubans };
       });
       for (const h of anciens.values()) {
         h.cheval.groupe.removeFromParent();
+        h.rubans.removeFromParent();
         h.cheval.liberer();
       }
       // Le poulain se place entre deux box, du côté où il y a de la place

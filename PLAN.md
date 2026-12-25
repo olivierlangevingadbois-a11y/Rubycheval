@@ -280,9 +280,9 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0 à 6 et les étapes 7a et 7b sont faites. Ruby peut créer ses chevaux, en prendre soin
-de toutes les façons prévues, partir en balade dans quatre lieux, adopter jusqu'à six chevaux et
-remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
+**État :** les phases 0 à 6 et les étapes 7a, 7b et 7c sont faites. Ruby peut créer ses chevaux, en prendre soin
+de toutes les façons prévues, partir en balade dans quatre lieux, adopter jusqu'à six chevaux,
+gagner des rubans au spectacle et remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
 
 | Phase | Contenu | Taille |
 |---|---|---|
@@ -295,7 +295,7 @@ remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surto
 | **6. Plusieurs chevaux et album** ✅ | La grange avec une stalle par cheval. L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
 | **7a. Nouveaux lieux** ✅ | Forêt, plage et montagne enneigée en balade, avec leurs animaux | moyenne |
 | **7b. Poulain** ✅ | Un bébé cheval qui suit sa maman | moyenne |
-| **7c. Spectacle et mini-jeux** | Rubans, compter, couleurs | moyenne |
+| **7c. Spectacle et mini-jeux** ✅ | Rubans, compter, couleurs | moyenne |
 | **7d. Saisons** | Halloween, Noël, Pâques… en décor de l'écurie | petite |
 
 **Version « cadeau » minimale : phases 0 à 3.** Ruby a son propre cheval en 3D, elle peut le
@@ -441,6 +441,23 @@ La phase 7 se fait en étapes, chacune avec une version jouable. **Étape 7a, le
   a de la place, derrière sinon. Il saute où elle a sauté, et nage là où elle a pied.
 - **Trois autocollants de plus**, et trois places libres dans l'album pour la suite.
 - **Le poulain ajoute environ 10 000 triangles** en balade.
+
+**Étape 7c, le spectacle et les mini-jeux :**
+
+- **Un chapiteau, à partir de la cour.** Onze animaux des balades sont dans les gradins, suivent le
+  cheval des yeux et applaudissent. Le poulain regarde sa maman du bord de la piste.
+- **Trois numéros, ouverts dès le début**, d'environ une demi-minute à une minute :
+  - **Les couleurs** : sauter la barrière de la même couleur que la pastille ; une, puis deux, puis
+    trois à la suite. Les couleurs trop proches ne sont jamais ensemble.
+  - **Compter** : de 2 à 9 choses, en rangées de cinq, et trois nombres au choix. Le cheval répond en
+    tapant du sabot. Toucher les choses aide à les compter.
+  - **Le grand spectacle** : quatre figures au choix parmi six (révérence, debout, tourner, danser,
+    sauter, galoper). Rien à réussir.
+- **Aucune mauvaise réponse ne se paie.** La pastille bondit, ou on compte ensemble, et Ruby rejoue.
+- **Un ruban par numéro et par cheval**, sans classement. Le cheval le reçoit sur le poitrail, puis
+  il reste accroché au-dessus de sa porte dans la cour. Un numéro peut se rejouer autant qu'elle veut.
+- **Trois autocollants de plus** : les deux pages de l'album sont pleines (48).
+- **La logique** est dans `src/model/spectacle.ts`, le déroulement dans `src/spectacle/spectacle.ts`.
 
 ## 7. Essayer le jeu sur la tablette
 

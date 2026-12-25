@@ -19,12 +19,14 @@ import { niveau, POINTS } from './model/amitie';
 import { coffre } from './model/coffre';
 import { MAX_CHEVAUX, prochain, visite, visiteur } from './model/ecurie';
 import { Envies, ENVIES, type Envie, type Soin } from './model/envies';
+import { FIGURES, NUMEROS, recevoirRuban } from './model/spectacle';
 import { aDecouvrir, avance, ouvert, ouverts } from './model/lieux';
 import { Photos } from './model/photos';
 import { attendu, bebeDe, lookBebe, mamanDe, naitre } from './model/poulain';
 import { charger, sauver } from './model/sauvegarde';
 import { construireCour, type Cour } from './monde/cour';
 import { Particules } from './monde/particules';
+import { construirePiste } from './monde/piste';
 import { construirePre, type Decor } from './monde/pre';
 import { construireSellerie } from './monde/sellerie';
 import { construireStalle, type Stalle } from './monde/stalle';
@@ -33,6 +35,7 @@ import { NIVEAUX, Qualite } from './qualite';
 import { photographierObjets, type NomObjet } from './soins/objets';
 import { Crottins, GESTES } from './soins/gestes';
 import { Soins } from './soins/soins';
+import { Spectacle } from './spectacle/spectacle';
 import { creerStudio } from './studio';
 import { Album, montrerGain } from './ui/album';
 import { installerAllures, montrerFers, montrerMain } from './ui/balade';
@@ -47,7 +50,7 @@ import { Vue } from './vue';
 
 // Options de vérification : ?q=0 (qualité fixe), ?robe=…&criniere=…&silhouette=…&angle=…&zoom=…,
 // ?photos=0 (boutons sans image), ?envie=carotte (première envie), ?avance=5 (secondes d'animation),
-// ?lieu=stalle|pre|sellerie|balade|cour|photo, ?chemin=pre|foret|plage|neige, ?ou=x,z,direction et ?allure=0|1|2 (en balade), ?nom=…, ?marques=liste,balzanes, ?porte=selle,bonnet&teinte=bleu,
+// ?lieu=stalle|pre|sellerie|balade|cour|photo|piste, ?numero=couleurs|compter|figures (au spectacle), ?chemin=pre|foret|plage|neige, ?ou=x,z,direction et ?allure=0|1|2 (en balade), ?nom=…, ?marques=liste,balzanes, ?porte=selle,bonnet&teinte=bleu,
 // ?bebe=nom (le cheval a un poulain), ?rapide (rattrape le temps perdu quand l'ordinateur de vérification est lent)
 const options = new URLSearchParams(location.search);
 const partie = await charger();
@@ -69,13 +72,14 @@ rendu.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 const vue = new Vue(camera);
-type Lieu = 'pre' | 'stalle' | 'sellerie' | 'balade' | 'cour' | 'photo';
+type Lieu = 'pre' | 'stalle' | 'sellerie' | 'balade' | 'cour' | 'photo' | 'piste';
 const stalle: Stalle = construireStalle(scene);
-/** Les autres lieux s'ajoutent plus tard : la cour et le pré de la balade une fois les animaux chargés, le studio à la première photo. */
+/** Les autres lieux s'ajoutent plus tard : la cour et le pré de la balade une fois les animaux chargés, le studio à la première photo, la piste au premier spectacle. */
 const decors = { pre: construirePre(scene), stalle, sellerie: construireSellerie(scene) } as Partial<Record<Lieu, Decor>> as Record<Lieu, Decor>;
 let balade: Balade;
 let cour: Cour;
 let toiles: StudioPhoto;
+let spectacle: Spectacle | null = null;
 let lieu: Lieu = 'pre';
 const particules = new Particules(scene);
 
@@ -103,7 +107,7 @@ function installerPetit() {
   if (petit) petit.groupe.visible = AVEC_PETIT.includes(lieu);
 }
 /** Où le poulain accompagne sa maman. Dans la cour, il est devant son box. */
-const AVEC_PETIT: Lieu[] = ['stalle', 'balade', 'photo'];
+const AVEC_PETIT: Lieu[] = ['stalle', 'balade', 'photo', 'piste'];
 const ton = () => ({ cheval: 1, poney: 1.22, poulain: 1.7 })[ami.silhouette];
 
 /** Petites photos du cheval, utilisées comme boutons. */
@@ -200,6 +204,7 @@ function allerA(l: Lieu, ensuite?: () => void, pendant?: () => void) {
     soins.vider();
     montrerMain();
     if (lieu === 'balade') balade.sortir();
+    if (lieu === 'piste') spectacle!.sortir();
     if (lieu === 'photo') poser(POSES[0].id);
     if (ami === partie.poulain && l !== 'pre') choisirCheval(mamanDe(partie, partie.poulain));
     pendant?.();
@@ -222,6 +227,7 @@ const zoomLook = () => (ami.silhouette === 'poulain' ? 0.8 : 1);
 
 function taille() {
   if (lieu === 'balade') balade.taille();
+  else if (lieu === 'piste') spectacle!.taille();
   else vue.taille();
   if (lieu === 'cour') {
     cour.cadrer(camera, boxes.length);
@@ -531,7 +537,7 @@ function baptiser() {
 
 /** Près de sa maman, dans la stalle ou au studio. Là, il tourne avec elle. */
 function placerPetit() {
-  if (!petit) return;
+  if (!petit || lieu === 'piste') return;
   if (lieu === 'photo') {
     petit.poser(1.05, 0.25, 0.12, -vue.angle);
     petit.groupe.position.y = (pose.haut ?? 0) * 0.7;
@@ -612,7 +618,7 @@ function zoneTouchee(x: number, y: number, qui = cheval) {
 }
 
 function caresser(x: number, y: number) {
-  if (lieu === 'cour') return;
+  if (lieu === 'cour' || (lieu === 'piste' && !spectacle!.calme)) return;
   const z = zoneTouchee(x, y);
   if (nuit.t >= 0) return void (z && nuit.t > 3 && dire('soi-17'));
   if (soins.occupe) return;
@@ -658,6 +664,7 @@ canvas.addEventListener('pointerdown', (e) => {
     else balade.appuyer(e.clientX, e.clientY);
     return;
   }
+  if (lieu === 'piste') return void (spectacle!.toucher(e.clientX, e.clientY) || caresser(e.clientX, e.clientY));
   if (soins.outil) soins.bouger(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointermove', (e) => {
@@ -672,6 +679,7 @@ canvas.addEventListener('pointermove', (e) => {
 const lacher = (e: PointerEvent) => {
   if (doigt?.id !== e.pointerId) return;
   if (lieu === 'balade') balade.lacher();
+  else if (lieu === 'piste') void 0; // tout s'est passé au toucher
   else if (soins.outil) soins.lacher(false);
   else if (e.type === 'pointerup' && doigt.parcouru < 14) caresser(e.clientX, e.clientY);
   doigt = null;
@@ -919,6 +927,45 @@ function versPhoto() {
 }
 const vignettes: Record<string, string> = {};
 
+// --- Le spectacle ----------------------------------------------------------------------
+function versSpectacle() {
+  note(6);
+  let images: string[] = [];
+  allerA('piste', () => {
+    spectacle!.entrer(images);
+    dire('spe-01');
+    const n = NUMEROS.find((x) => x.id === options.get('numero'));
+    if (n) spectacle!.commencer(n.id);
+  }, () => {
+    if (!spectacle) {
+      const piste = construirePiste(scene);
+      decors.piste = piste;
+      regler(piste);
+      spectacle = new Spectacle({
+        camera, particules, piste,
+        cheval: () => cheval,
+        vie: () => vie,
+        petit: () => petit,
+        rubans: () => ami.rubans ?? [],
+        gagner(n) {
+          const neuf = recevoirRuban(ami, n);
+          gagner(POINTS.envie);
+          return neuf;
+        },
+        autocollant: (n) => premier(`ruban-${n}`),
+      });
+    }
+    const devant = new THREE.Vector3(-3, 1.3, 1), jouer = (a: Animateur, n: number) => { for (let i = 0; i < n; i++) a.avancer(0.05, devant); };
+    images = photographierPoses(FIGURES.map(({ id }) => (a) => {
+      cheval.groupe.position.set(...((id === 'cabrer' ? [2.3, -0.12, 0] : [0, 0, 0]) as [number, number, number])); // debout, il prend plus de place
+      if (id === 'galoper') return a.poserAllure(5.6, 0.45);
+      jouer(a, 30);
+      if (id === 'sauter') Object.assign(a, { vol: 0.42, vitesse: 3 }), jouer(a, 8);
+      else if (id !== 'tourner') a.reagir(id), jouer(a, id === 'danser' ? 22 : 24);
+    }));
+  });
+}
+
 /** Clic ! La photo est celle que Ruby voit, sans les boutons. */
 function prendrePhoto() {
   rendu.render(scene, camera);
@@ -953,7 +1000,8 @@ const versStalle = () => {
   if (cheminsOuverts()) return note(0), fermerChemins();
   if (nuit.t >= 0) return lever();
   if (!ami.nom || $('ui').dataset.lieu === '') return;
-  if (lieu === 'stalle' || lieu === 'photo') return versCour();
+  if (lieu === 'piste' && spectacle!.reculer()) return note(0);
+  if (lieu === 'stalle' || lieu === 'photo' || lieu === 'piste') return versCour();
   if (lieu === 'cour') return allerVoir(ami.id);
   note(0);
   if (lieu === 'balade') return rentrerDeBalade();
@@ -961,6 +1009,7 @@ const versStalle = () => {
 };
 $('declic').onclick = prendrePhoto;
 $('photographe').onclick = versPhoto;
+$('spectacle').onclick = versSpectacle;
 $('ouvrir-album').onclick = () => {
   note(2);
   dire('rec-02');
@@ -1031,7 +1080,7 @@ async function demarrer() {
   montrerAmitie(ami.amitie);
   installerParents(partie, () => photos.vider());
   guetterVisite();
-  if (options.has('rapide')) Object.assign(window, { jeu: { soins, crottins, vue, get envies() { return envies; }, get ami() { return ami; }, get petit() { return petit; }, partie, nuit, album, photos, vie: () => vie, cheval: () => cheval, cour: () => cour, camera } }); // pour scripts/jouer.mjs
+  if (options.has('rapide')) Object.assign(window, { jeu: { soins, crottins, vue, get envies() { return envies; }, get ami() { return ami; }, get petit() { return petit; }, get spectacle() { return spectacle; }, partie, nuit, album, photos, vie: () => vie, cheval: () => cheval, cour: () => cour, camera } }); // pour scripts/jouer.mjs
 
   const chargement = Math.round(performance.now() - debut);
   let avant = performance.now();
@@ -1047,6 +1096,12 @@ async function demarrer() {
       cheval.montrerDos(true);
       balade.avancer(dt);
       guider(dt);
+    } else if (lieu === 'piste') {
+      cheval.montrerDos(true);
+      spectacle!.avancer(dt);
+      const ou = spectacle!.indice(indice)?.project(camera);
+      if (ou) montrerMain(((ou.x + 1) / 2) * innerWidth, ((1 - ou.y) / 2) * innerHeight);
+      else montrerMain();
     } else {
       const { crane, echelle, hauteur } = cheval.anatomie, { plateau } = decors[lieu];
       vue.avancer(dt, hauteur, tete.set(0, crane[1], crane[2]).multiplyScalar(echelle), decors[lieu]);
@@ -1098,12 +1153,13 @@ async function demarrer() {
     const nouveau = !ami.nom;
     // Avec plusieurs chevaux, on arrive dans la cour : Ruby choisit qui elle va voir
     const ou = nouveau ? 'pre' : ((options.get('lieu') ?? (partie.chevaux.length > 1 || visite(partie) ? 'cour' : 'stalle')) as Lieu);
-    allerA(ou === 'balade' || ou === 'photo' ? 'stalle' : ou, () => {
+    allerA(ou === 'balade' || ou === 'photo' || ou === 'piste' ? 'stalle' : ou, () => {
       if (nouveau) creer();
       else if (ou === 'pre') $('look').click();
       else if (ou === 'sellerie') $('sellerie').click();
       else if (ou === 'balade') partirEnBalade();
       else if (ou === 'photo') versPhoto();
+      else if (ou === 'piste') versSpectacle();
       afficherNom();
       $('ui').hidden = false;
       vie.reagir('hennir');

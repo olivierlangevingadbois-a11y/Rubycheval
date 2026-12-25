@@ -126,8 +126,8 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 #outils .page { border-radius: 30%; border-color: #ffd34d; background-color: #ffd34d; margin-right: 1.4vmin; }
 #outils .page:active { transform: translateY(4px) scale(0.95); }
 
-#ui:not([data-lieu='stalle']) .stalle, #ui:not([data-lieu='pre'], [data-lieu='sellerie'], [data-lieu='photo']) .atelier, #ui:not([data-lieu='cour']) .cour, #ui:not([data-lieu='photo'], [data-lieu='balade']) #declic, #ui[data-album] #declic, #ui:not([data-lieu='balade']) .balade,
-#ui:is([data-lieu='cour'], [data-lieu=''], [data-lieu='dodo']) #maison, #ui:not([data-lieu='dodo']) :is(#soleil, #zzz), #ui:is([data-lieu='dodo'], [data-lieu='cour'], [data-lieu='photo']) #plaque, #ui:not([data-album]) #album { display: none; }
+#ui:not([data-lieu='stalle']) .stalle, #ui:not([data-lieu='pre'], [data-lieu='sellerie'], [data-lieu='photo']) .atelier, #ui:not([data-lieu='cour']) .cour, #ui:not([data-lieu='piste']) .piste, #ui:not([data-lieu='photo'], [data-lieu='balade']) #declic, #ui[data-album] #declic, #ui:not([data-lieu='balade']) .balade,
+#ui:is([data-lieu='cour'], [data-lieu=''], [data-lieu='dodo']) #maison, #ui:not([data-lieu='dodo']) :is(#soleil, #zzz), #ui:is([data-lieu='dodo'], [data-lieu='cour'], [data-lieu='photo'], [data-lieu='piste']) #plaque, #ui:not([data-album]) #album { display: none; }
 .carre { position: fixed; left: max(16px, env(safe-area-inset-left)); top: 16px; }
 .carre.deux { top: calc(var(--cote) + 34px); }
 .carre.trois { top: calc(var(--cote) * 2 + 52px); }
@@ -328,6 +328,35 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 @keyframes taper { 50% { transform: scale(0.9) rotate(-5deg); } }
 @keyframes onde { 0%, 35% { transform: scale(0.4); opacity: 0; } 50% { opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
 
+/* Le spectacle */
+#bas-piste { position: fixed; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; gap: 2.4vmin; pointer-events: none; }
+#bas-piste button { --cote: clamp(68px, min(16vmin, 13.5vw), 138px); position: relative; pointer-events: auto; flex: none; width: var(--cote); height: var(--cote); border-radius: 50%; border: 5px solid var(--creme); background: var(--creme) center / cover; box-shadow: 0 6px 0 rgb(91 53 36 / 0.32); transition: transform 0.15s, opacity 0.25s; }
+#bas-piste button:active { transform: translateY(4px) scale(0.95); }
+#bas-piste.numeros { gap: 4vmin; }
+#bas-piste.numeros button { --cote: clamp(96px, min(25vmin, 26vw), 208px); border-width: 7px; }
+#bas-piste .image { display: block; width: 100%; height: 100%; border-radius: 50%; }
+#bas-piste .rosette { position: absolute; right: -9%; top: -11%; width: 42%; filter: drop-shadow(0 3px 0 rgb(91 53 36 / 0.3)); }
+#bas-piste.nombres { gap: 5vmin; }
+#bas-piste.nombres button { --cote: clamp(84px, 20vmin, 164px); font-size: calc(var(--cote) * 0.62); line-height: 1; padding-bottom: 0.08em; color: #d2543f; }
+#bas-piste.nombres button:nth-child(2) { color: #3a86c8; }
+#bas-piste.nombres button:nth-child(3) { color: #3f9c50; }
+#bas-piste.nombres button:disabled { opacity: 0.35; transform: scale(0.82); }
+#bas-piste button.juste { border-color: #ffd34d; box-shadow: 0 0 0 6px #ffd34d; transform: scale(1.14); }
+#bas-piste[data-occupe] button { pointer-events: none; }
+#bas-piste[data-occupe] button:not(.juste) { opacity: 0.45; }
+#bas-piste .fleche-tour { position: absolute; inset: 0; }
+#bas-piste .fleche-tour path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 1px rgb(91 53 36 / 0.7)); }
+#haut-piste { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); display: flex; gap: 2vmin; pointer-events: none; }
+#haut-piste span { --cote: clamp(48px, 11vmin, 92px); width: var(--cote); height: var(--cote); border-radius: 50%; border: clamp(4px, 1vmin, 8px) solid var(--creme); box-shadow: 0 4px 0 rgb(91 53 36 / 0.32); }
+#haut-piste .prochaine { animation: battre 1.1s ease-in-out infinite; }
+#haut-piste .fait { opacity: 0.75; }
+#haut-piste span path { fill: none; stroke: #fff; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 1px rgb(91 53 36 / 0.6)); }
+#haut-piste.programme { gap: 1vmin; }
+#haut-piste.programme svg { width: clamp(38px, 8.6vmin, 72px); overflow: visible; }
+#haut-piste.programme path { fill: rgb(255 248 234 / 0.72); stroke: rgb(91 53 36 / 0.25); stroke-width: 5; stroke-linejoin: round; }
+#haut-piste.programme .faite path { fill: #ffd34d; stroke: #f0a92e; }
+#chiffre { position: fixed; left: 78%; top: 33%; transform: translateX(-50%); font-size: clamp(90px, 27vmin, 230px); line-height: 1; color: #fff; pointer-events: none; text-shadow: 0.045em 0 var(--brun), 0 0.045em var(--brun), -0.045em 0 var(--brun), 0 -0.045em var(--brun), 0.032em 0.032em var(--brun), -0.032em 0.032em var(--brun), 0.032em -0.032em var(--brun), -0.032em -0.032em var(--brun), 0 0.075em var(--brun); }
+
 /* Création guidée : une seule chose à la fois, avec de grosses flèches */
 [data-guide] #themes, [data-guide] #maison { display: none; }
 .fleche {
@@ -411,7 +440,11 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 [data-lieu='cour'] #legende { bottom: 22px; }
 
 /* En balade, le bas de l'écran montre le cheval et le sol */
-[data-lieu='balade'] #legende { bottom: auto; top: calc(var(--cote) + 28px); }
+:is([data-lieu='balade'], [data-lieu='piste']) #legende { bottom: auto; top: calc(var(--cote) + 28px); }
+
+/* Au spectacle, elle laisse voir le cheval : tout en haut, sous les couleurs, ou sur les boutons des figures */
+[data-lieu='piste']:not([data-haut]) #legende { top: 18px; }
+[data-haut='programme'] #legende { top: auto; bottom: calc(clamp(68px, min(16vmin, 13.5vw), 138px) + 26px); }
 
 #amitie {
   position: fixed;

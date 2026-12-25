@@ -348,3 +348,61 @@ export function berceuse() {
     d += l;
   }
 }
+
+/** Le public applaudit, avec quelques petits cris de joie. */
+export function applaudir(duree = 2.4) {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.02;
+  for (let i = 0; i < duree * 26; i++) {
+    const u = Math.random(), fort = Math.min(1, u * 6) * Math.min(1, (1 - u) * 2.2);
+    froissement(t + u * duree, 0.035 + Math.random() * 0.02, 1100 + Math.random() * 1700, 0.42 * fort + 0.02, 1.1);
+  }
+  for (let i = 0; i < 4; i++) {
+    const h = 520 + Math.random() * 620, d = 0.15 + Math.random() * duree * 0.6;
+    goutte(t + d, h, h * 1.5, 0.13, 0.07);
+    goutte(t + d + 0.15, h * 1.15, h * 1.75, 0.17, 0.07);
+  }
+}
+
+/** Une note de trompette, douce. */
+function trompette(t: number, demiTons: number, duree: number, volume = 0.13) {
+  if (!ctx) return;
+  const f = 261.63 * 2 ** (demiTons / 12), filtre = ctx.createBiquadFilter(), v = ctx.createGain();
+  filtre.type = 'lowpass';
+  courbe(filtre.frequency, t, [[0, f * 1.5], [0.05, f * 5], [duree, f * 2.5]]);
+  courbe(v.gain, t, [[0, 0], [0.03, volume], [duree * 0.75, volume * 0.8], [duree, 0]]);
+  filtre.connect(v).connect(sortie);
+  for (const ecart of [1, 1.004]) {
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = f * ecart;
+    o.connect(filtre);
+    o.start(t);
+    o.stop(t + duree + 0.02);
+  }
+}
+/** « Ta ta ta taaa ! » `grande` : pour la remise du ruban. */
+export function fanfare(grande = false) {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.03;
+  const air = grande ? [[7, 0, 0.13], [7, 0.15, 0.13], [7, 0.3, 0.13], [12, 0.45, 0.4], [7, 0.88, 0.18], [12, 1.08, 0.18], [16, 1.28, 0.9]] : [[7, 0, 0.12], [7, 0.14, 0.12], [12, 0.28, 0.5]];
+  for (const [n, d, l] of air) {
+    trompette(t + d, n, l);
+    trompette(t + d, n - (n === 7 ? 3 : 4), l, 0.07);
+  }
+}
+/** Un petit air de cirque pour danser : « poum tchac tchac ». */
+export function danse() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.03, temps = 0.2;
+  [[12, 1], [16, 1], [19, 1], [16, 1], [17, 1], [14, 1], [17, 1], [21, 1], [19, 1], [16, 1], [14, 1], [11, 1], [12, 3]].reduce((d, [n, l]) => {
+    const f = 261.63 * 2 ** (n / 12);
+    goutte(t + d * temps, f, f, 0.24 * l + 0.05, 0.17);
+    goutte(t + d * temps, f * 2, f * 2, 0.12, 0.05);
+    return d + l;
+  }, 0);
+  for (let i = 0; i < 15; i++) {
+    if (i % 3) froissement(t + i * temps, 0.04, 3600, 0.16);
+    else goutte(t + i * temps, 150, 95, 0.16, 0.4);
+  }
+}

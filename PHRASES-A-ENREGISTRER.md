@@ -203,6 +203,35 @@ Le jeu les utilise déjà, sauf bal-01.
 | pou-07 | Regarde, ton poulain vient avec nous ! |
 | pou-08 | Il saute comme sa maman ! |
 
+### Le spectacle
+
+Pour les nombres, un petit silence entre chacun suffit : le jeu les dit un à la fois, pendant que
+le cheval tape du sabot.
+
+| Code | Phrase |
+|---|---|
+| spe-01 | Bienvenue au spectacle ! Choisis un numéro. |
+| spe-02 | Saute la barrière de la même couleur ! |
+| spe-03 | Combien y en a-t-il ? Compte bien ! |
+| spe-04 | On compte ensemble ! |
+| spe-05 | C'est ton spectacle ! Choisis ce qu'il va faire. |
+| spe-06 | Une belle révérence ! |
+| spe-07 | Il se tient debout, wow ! |
+| spe-08 | Un tour complet ! |
+| spe-09 | Regarde, il danse ! |
+| spe-10 | Écoute, tout le monde applaudit ! |
+| col-11 | Jaune ! |
+| nb-01 | Un ! |
+| nb-02 | Deux ! |
+| nb-03 | Trois ! |
+| nb-04 | Quatre ! |
+| nb-05 | Cinq ! |
+| nb-06 | Six ! |
+| nb-07 | Sept ! |
+| nb-08 | Huit ! |
+| nb-09 | Neuf ! |
+| nb-10 | Dix ! |
+
 ### Autres soins
 
 Le jeu les utilise toutes, avec env-06, 07 et 08 du lot 1.
@@ -253,7 +282,7 @@ Pour l'instant, le jeu utilise sav-02, après la naissance du poulain.
 
 ---
 
-**Total : 70 phrases au lot 1 et 68 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+**Total : 70 phrases au lot 1 et 89 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
 environ 15 à 20 minutes par lot, pauses comprises.
 
 **Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval

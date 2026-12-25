@@ -14,6 +14,7 @@ import type { IdAutocollant } from '../data/autocollants';
 import { LIEUX } from '../data/lieux';
 import type { Apparence } from '../data/robes';
 import { uni } from '../monde/pre';
+import { cocarde } from '../spectacle/cocarde';
 import { peindreVignette } from '../monde/toiles';
 import { photographierObjet, type NomObjet } from '../soins/objets';
 import { COTE_DECOUPE, type Studio } from '../studio';
@@ -106,6 +107,9 @@ const SOURCES: Record<IdAutocollant, Source> = {
   'poulain-balade': (d) => decouperFamille(d, [
     { look: { ...BEBE, silhouette: 'cheval', marques: [] }, x: -0.5, poser: (v) => v.poserAllure(3, 0.24) }, { look: BEBE, x: 0.45, z: 0.2, poser: (v) => v.poserAllure(3, 0.24) },
   ], [0.08, 1.05, 0]),
+  'ruban-couleurs': (d) => d(cocarde('couleurs', 1), [0, -0.25, 0]),
+  'ruban-compter': (d) => d(cocarde('compter', 1), [0, -0.25, 0]),
+  'ruban-figures': (d) => d(cocarde('figures', 1), [0, -0.25, 0]),
   famille(d) {
     // Une cocarde de champion
     const l: THREE.BufferGeometry[] = [];

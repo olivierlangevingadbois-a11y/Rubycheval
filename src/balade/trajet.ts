@@ -13,8 +13,11 @@ const tourVers = (de: number, vers: number) => {
 
 interface Saut { t: number; duree: number; de: P2; vers: P2; capDe: number; capVers: number; haut: number; genre: Barriere['genre'] }
 
-export class Trajet {
-  constructor(public terrain: Terrain) {}
+/** Ce qu'il faut savoir d'un lieu pour s'y déplacer. */
+export type Sol = Pick<Terrain, 'barrieres' | 'ronds' | 'borner'>;
+
+export class Trajet<T extends Sol = Terrain> {
+  constructor(public terrain: T) {}
   x = 0;
   z = 0;
   /** Direction du cheval : 0 regarde vers +z. */

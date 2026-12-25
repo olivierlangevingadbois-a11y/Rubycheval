@@ -4,12 +4,15 @@ import * as THREE from 'three';
 import { cadence, chaines, PATTES, pied, plier, reglage, type NomPatte } from './allures';
 import type { Cheval } from './construire';
 
-export type Reaction = 'calin' | 'hennir' | 'ebrouer' | 'joie';
-const DUREE: Record<Reaction, number> = { calin: 2.6, hennir: 1.9, ebrouer: 1.3, joie: 1.5 };
+/** Les quatre dernières sont des numéros de spectacle. */
+export type Reaction = 'calin' | 'hennir' | 'ebrouer' | 'joie' | 'reverence' | 'cabrer' | 'danser' | 'taper';
+const DUREE: Record<Reaction, number> = { calin: 2.6, hennir: 1.9, ebrouer: 1.3, joie: 1.5, reverence: 3, cabrer: 2.6, danser: 3.2, taper: 0.55 };
 
 /** Répartition du mouvement « tête en bas » entre les deux moitiés du cou et la tête. */
 const BAISSER = [0.92, 0.72, -0.3];
 const BROUTER = [0.95, 0.72, -0.78];
+
+const FIGURES: (Reaction | null)[] = ['reverence', 'cabrer', 'danser', 'taper'];
 
 const doux = (x: number) => x * x * (3 - 2 * x);
 /** Monte, reste, puis redescend (0 → 1 → 0) pendant une réaction. */
@@ -35,6 +38,8 @@ export class Animateur {
   private herbe = 0;
   private poses: Record<NomPatte, boolean> = { ArG: true, AvG: true, ArD: true, AvD: true };
   private chaines;
+  /** Où est le corps, d'avant en arrière, quand il ne fait pas de figure. */
+  private fond: number;
   private angles: number[] = [];
 
   /** Vitesse en balade (m/s), vitesse de rotation (rad/s) et avancement d'un saut (0 à 1). */
@@ -69,6 +74,7 @@ export class Animateur {
 
   constructor(private cheval: Cheval) {
     this.chaines = chaines(cheval.anatomie);
+    this.fond = cheval.os.corps.position.z;
   }
 
   /** Lance une réaction. Renvoie faux si la même est déjà en cours. */
@@ -168,6 +174,7 @@ export class Animateur {
     if (this.vol) this.franchir(this.vol);
     this.lever(dt);
     this.coucher(dt);
+    this.jouer(r, e);
 
     // Oreilles : chacune bouge de son côté
     for (const cote of ['G', 'D'] as const) {
@@ -274,6 +281,63 @@ export class Animateur {
       if (p.pose && !this.poses[n] && !this.vol && m > 0.5) this.quandPose?.(n);
       this.poses[n] = p.pose;
     });
+  }
+
+  /** Les numéros de spectacle : saluer, se cabrer, danser sur place, ou taper du sabot pour compter. */
+  private jouer(r: Reaction | null, e: number) {
+    const { os, anatomie: a } = this.cheval;
+    os.corps.position.z = this.fond;
+    if (!FIGURES.includes(r)) return;
+    if (r === 'taper') {
+      const u = Math.sin(Math.PI * Math.min(1, this.tr / 0.82));
+      os.brasD.rotation.x -= 0.85 * u;
+      os.canonAvD.rotation.x += 1.55 * u;
+      os.sabotAvD.rotation.x += 0.5 * u;
+      os.tete.rotation.x += 0.08 * u;
+      return;
+    }
+    const ech = a.jambe, but = {} as Record<NomPatte, [number, number, number]>; // hauteur, avancée, angle du sabot
+    let y = a.yCorps, z = 0, pente = 0;
+    if (r === 'reverence') {
+      // Une patte tendue loin devant, l'autre pliée dessous
+      pente = 0.3 * e;
+      y -= 0.17 * e * ech;
+      z = -0.08 * e;
+      Object.assign(but, { AvG: [0, 0.44 * e, -0.25 * e], AvD: [0.07 * e, -0.3 * e, 1.25 * e], ArG: [0, 0, 0], ArD: [0, 0, 0] });
+      os.cou1.rotation.x += 0.5 * e;
+      os.cou2.rotation.x += 0.45 * e;
+      os.tete.rotation.x += 0.22 * e;
+    } else if (r === 'cabrer') {
+      pente = -0.92 * e;
+      y += 0.27 * e * ech;
+      z = -0.24 * e;
+      Object.assign(but, { ArG: [0, 0.1 * e, 0], ArD: [0, 0, 0] });
+      os.cou1.rotation.x += 0.34 * e;
+      os.cou2.rotation.x += 0.22 * e;
+      os.tete.rotation.x += 0.18 * e;
+      // Les pattes avant battent l'air
+      const bat = Math.sin(this.tr * 26) * 0.32 * e;
+      for (const [c, s] of [['G', 1], ['D', -1]] as const) {
+        os['bras' + c].rotation.x = -0.75 * e + bat * s;
+        os['canonAv' + c].rotation.x = 1.55 * e - bat * s;
+        os['sabotAv' + c].rotation.x = 0.5 * e;
+      }
+    } else {
+      // Il trotte sur place en levant haut les genoux, deux pattes à la fois
+      const f = this.tr * 8 * Math.PI, pas = (d: number) => Math.max(0, Math.sin(f + d)) * e;
+      y += (Math.abs(Math.sin(f)) * 0.05 - 0.02) * e;
+      Object.assign(but, { AvG: [0.27 * pas(0) * ech, 0.07 * pas(0), 0.7 * pas(0)], ArD: [0.17 * pas(0) * ech, 0.02, 0.4 * pas(0)], AvD: [0.27 * pas(Math.PI) * ech, 0.07 * pas(Math.PI), 0.7 * pas(Math.PI)], ArG: [0.17 * pas(Math.PI) * ech, 0.02, 0.4 * pas(Math.PI)] });
+      os.corps.rotation.z += Math.sin(f) * 0.045 * e;
+      os.cou1.rotation.x += Math.sin(f * 2) * 0.05 * e - 0.08 * e;
+      os.tete.rotation.x += Math.sin(f * 2 + 1) * 0.06 * e + 0.2 * e;
+    }
+    os.corps.position.set(os.corps.position.x, y, this.fond + z);
+    os.corps.rotation.x = pente;
+    for (const [n, [dy, dz, sabot]] of Object.entries(but) as [NomPatte, [number, number, number]][]) {
+      const c = this.chaines[n];
+      plier(c, [c.repos[0] + dy, c.repos[1] + dz - z], { y, y0: a.yCorps, pente }, sabot, this.angles);
+      c.os.forEach((o, i) => { os[o].rotation.x = this.angles[i]; });
+    }
   }
 
   /** Il plie les pattes et se couche sur le ventre. */

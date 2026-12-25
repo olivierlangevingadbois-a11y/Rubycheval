@@ -176,7 +176,7 @@ describe('album', () => {
   it('a un autocollant pour chaque sorte d’accessoire, sans doublon', () => {
     const ids: string[] = AUTOCOLLANTS.map((a) => a.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toHaveLength(PAGE + 15); // la deuxième page a trois rangées de six, dont trois places pour plus tard
+    expect(ids).toHaveLength(PAGE + 18); // la deuxième page a trois rangées de six, toutes remplies
     for (const l of LIEUX) if (l.id !== 'pre') expect(ids.slice(PAGE)).toContain(l.id);
     for (const { place } of ACCESSOIRES) if (place !== 'tresses' && place !== 'licol') expect(ids).toContain(place);
     expect(lirePartie(JSON.stringify({ ...nouvellePartie(), autocollants: ['pomme', 'pomme', 4] })).autocollants).toEqual(['pomme']);

@@ -3,6 +3,7 @@
 import { coffre } from './coffre';
 import { accessoire, basculer, TEINTES } from '../data/accessoires';
 import { LONGUEUR_NOM } from '../data/noms';
+import { lireRubans, type Numero } from './spectacle';
 import { basculerMarque, CRINIERES, MARQUES, ROBES, type Apparence } from '../data/robes';
 
 export const VERSION = 1;
@@ -14,6 +15,8 @@ export interface ChevalSauve extends Apparence {
   nom: string;
   /** Ne fait que monter. */
   amitie: number;
+  /** Gagnés au spectacle, un par numéro. */
+  rubans?: Numero[];
 }
 
 /** Le bébé, toujours avec sa maman (l'identifiant d'un cheval). */
@@ -64,6 +67,7 @@ function lireCheval(x: unknown): ChevalSauve | null {
     accessoires: [...new Set(mots(c.accessoires))].filter(accessoire).reduce<string[]>(basculer, []),
     teinte: TEINTES.some((t) => t.id === c.teinte) ? c.teinte! : 'rose',
     amitie: Number.isFinite(c.amitie) ? Math.max(0, c.amitie!) : 0,
+    rubans: lireRubans(c.rubans).length ? lireRubans(c.rubans) : undefined,
   };
 }
 

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Rubycheval</title>
-    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse, on le lave avec de la mousse, on cure ses sabots, on nettoie sa stalle, on tresse sa crinière, on le caresse et on le met au dodo. Dans un pré fleuri, on crée son cheval : taille, robe, crinière, marques blanches et nom. À la sellerie, on l'habille : selle, couverture, bonnet, lunettes, rubans, fleurs, corne de licorne et ailes. En balade, on touche le sol d'un grand pré et le cheval y va, au pas, au trot ou au galop : il saute les troncs et le ruisseau, croque des pommes, trouve des fers à cheval dorés et rencontre des lapins, des canards, un renard et un faon. D'autres chemins s'ouvrent avec l'amitié : une forêt d'automne avec un hibou et un hérisson, une plage avec des crabes et des dauphins, une montagne enneigée avec des pingouins sur la glace, un renne et un bonhomme de neige. De nouveaux chevaux arrivent dans la cour de l'écurie, jusqu'à six. Un album garde quarante-deux autocollants à trouver et les photos prises en balade ou devant des décors peints : forêt, plage, neige, château, nuit étoilée." />
+    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse, on le lave avec de la mousse, on cure ses sabots, on nettoie sa stalle, on tresse sa crinière, on le caresse et on le met au dodo. Dans un pré fleuri, on crée son cheval : taille, robe, crinière, marques blanches et nom. À la sellerie, on l'habille : selle, couverture, bonnet, lunettes, rubans, fleurs, corne de licorne et ailes. En balade, on touche le sol d'un grand pré et le cheval y va, au pas, au trot ou au galop : il saute les troncs et le ruisseau, croque des pommes, trouve des fers à cheval dorés et rencontre des lapins, des canards, un renard et un faon. Au spectacle, devant un chapiteau et un public d'animaux, il saute des barrières de couleur, compte avec son sabot, fait la révérence, se cabre ou danse, et gagne des rubans. D'autres chemins s'ouvrent avec l'amitié : une forêt d'automne avec un hibou et un hérisson, une plage avec des crabes et des dauphins, une montagne enneigée avec des pingouins sur la glace, un renne et un bonhomme de neige. De nouveaux chevaux arrivent dans la cour de l'écurie, jusqu'à six. Un album garde quarante-huit autocollants à trouver et les photos prises en balade ou devant des décors peints : forêt, plage, neige, château, nuit étoilée." />
   </head>
   <body>
     <canvas id="scene" aria-label="Un cheval dans un pré fleuri"></canvas>
@@ -34,6 +34,14 @@
         <button id="photographe" class="carre deux" aria-label="Prendre une photo dans un beau décor">
           <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="8" y="28" width="84" height="56" rx="13" fill="#f2668b"/><path d="M34 29 L40 16 H60 L66 29 Z" fill="#d94873"/><rect x="8" y="46" width="84" height="16" fill="#ffb3cb"/><circle cx="50" cy="56" r="23" fill="#fff8ea"/><circle cx="50" cy="56" r="16" fill="#3a4a94"/><circle cx="50" cy="56" r="8" fill="#141b4d"/><circle cx="44" cy="50" r="4.5" fill="#fff"/><circle cx="79" cy="38" r="4.5" fill="#ffd34d"/></svg>
         </button>
+        <button id="spectacle" class="carre trois" aria-label="Le spectacle">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14 V4 L64 8 L50 13" fill="#ffd34d" stroke="#f0a92e" stroke-width="3" stroke-linejoin="round" /><path d="M50 13 C44 32 26 42 6 48 H94 C74 42 56 32 50 13 Z" fill="#fff8ea" /><path d="M50 13 C47 32 38 42 28 48 H6 C26 42 44 32 50 13 Z M50 13 C53 32 62 42 72 48 H94 C74 42 56 32 50 13 Z" fill="#e8504f" /><path d="M12 48 H88 V92 H12 Z" fill="#fff8ea" /><path d="M12 48 H27 V92 H12 Z M73 48 H88 V92 H73 Z M42 48 H58 V60 H42 Z" fill="#e8504f" /><path d="M36 92 C36 74 44 66 50 58 C56 66 64 74 64 92 Z" fill="#6a4bb8" /><path d="M6 48 a5.5 5.5 0 0 0 11 0 a5.5 5.5 0 0 0 11 0 a5.5 5.5 0 0 0 11 0 a5.5 5.5 0 0 0 11 0 a5.5 5.5 0 0 0 11 0 a5.5 5.5 0 0 0 11 0 a5.5 5.5 0 0 0 11 0 a5.5 5.5 0 0 0 11 0 Z" fill="#ffd34d" /></svg>
+        </button>
+      </div>
+      <div class="piste">
+        <div id="haut-piste" role="img"></div>
+        <p id="chiffre" aria-hidden="true"></p>
+        <div id="bas-piste" role="group" aria-label="Choix"></div>
       </div>
       <div id="chemins" role="group" aria-label="Où veux-tu aller ?"></div>
       <button id="declic" aria-label="Prendre la photo">

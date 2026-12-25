@@ -315,6 +315,86 @@ const essais = {
     await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
     verif('le toucher mène chez sa maman', (await lieu(p, 'stalle')) && (await p.evaluate(() => jeu.ami.id === 'cheval-2' && !!jeu.petit)));
   },
+  async spectacle() {
+    const c = await nouveau();
+    await c.addInitScript(() => localStorage.rubycheval ??= '{"version":1,"actif":"cheval-2","chevaux":[{"id":"cheval-1","nom":"Lune","amitie":1},{"id":"cheval-2","nom":"Biscuit","silhouette":"poney","robe":"pie","amitie":7,"accessoires":["selle"]}],"poulain":{"id":"poulain","nom":"Flocon","maman":"cheval-2"}}');
+    const p = await ouvrir(c, 'lieu=cour');
+    await lieu(p, 'cour');
+    await clic(p, '#spectacle');
+    verif('le chapiteau mène au spectacle', (await lieu(p, 'piste')) && (await dit(p, 'Bienvenue au spectacle')) && (await p.locator('#bas-piste.numeros button').count()) === 3 && (await p.evaluate(() => jeu.petit.groupe.visible)));
+    // Le temps passe plus vite : on joue image par image
+    await p.evaluate(() => {
+      const s = jeu.spectacle, avancer = Object.getPrototypeOf(s).avancer, g = jeu.cheval().groupe;
+      window.dites = new Set();
+      s.avancer = () => {};
+      window.passer = (fin, max = 60) => {
+        let t = 0;
+        for (; t < max && !fin(); t += 0.033) {
+          avancer.call(s, 0.033);
+          dites.add(document.querySelector('#legende').textContent.replaceAll('\u00a0', ' '));
+          if (![g.position.x, g.position.y, g.position.z, g.rotation.y].every(Number.isFinite) || Math.abs(g.position.x) > 5.5 || Math.abs(g.position.z) > 3.3) throw new Error('position perdue');
+        }
+        return fin() ? t : Infinity;
+      };
+    });
+    const toucher = async (f, arg) => { const [x, y] = await point(p, f, arg); await p.mouse.click(x, y); };
+
+    await clic(p, '#bas-piste button:nth-child(1)');
+    await p.evaluate(() => passer(() => jeu.spectacle.jeu && !jeu.spectacle.occupe) && passer(() => false, 2.5));
+    verif('les couleurs : une seule à sauter pour commencer', (await p.locator('#haut-piste span').count()) === 1 && (await p.evaluate(() => [...dites].some((x) => x.includes('même couleur')))));
+    const barre = (bonne) => p.evaluate((bonne) => { const { jeu: j } = jeu.spectacle, k = j.barrieres.indexOf(j.suite[j.fait]); return bonne ? k : (k + 1) % 3; }, bonne);
+    const viser = (k) => { const g = jeu.spectacle.l.piste.barres[k].groupe; return g.position.clone().setX(g.position.x - 0.6).setY(0.5); };
+    await toucher(viser, await barre(false));
+    verif('une autre couleur ne fait rien perdre', await p.evaluate(() => !jeu.spectacle.occupe && jeu.spectacle.jeu.fait === 0 && jeu.spectacle.jeu.suite.length === 1));
+    await toucher(viser, await barre(true));
+    const haut = await p.evaluate(() => { let h = 0; passer(() => (h = Math.max(h, jeu.cheval().groupe.position.y), jeu.spectacle.jeu.fait === 1)); return h; });
+    verif('la bonne barrière se saute', haut > 0.5, String(haut));
+    let t = await p.evaluate(() => passer(() => { const s = jeu.spectacle; if (s.jeu && !s.occupe && s.jeu.fait < s.jeu.suite.length) s.toucherBarre(s.jeu.barrieres.indexOf(s.jeu.suite[s.jeu.fait])); return s.etat === 'remise'; }, 90));
+    verif('après trois tours, le numéro est fini', t < 60, `${t.toFixed(0)} s`);
+    await p.evaluate(() => passer(() => !!jeu.spectacle.ruban) && passer(() => false, 0.5));
+    const biscuit = () => sauve(p).then((x) => x.chevaux[1]);
+    verif('Biscuit gagne un ruban, tout de suite sauvegardé', (await dit(p, 'Un ruban pour ton cheval')) && (await biscuit()).rubans.join() === 'couleurs' && (await biscuit()).amitie === 10);
+    verif('la cocarde est sur son poitrail', await p.evaluate(() => { const { ruban } = jeu.spectacle, a = jeu.cheval().anatomie, v = ruban.getWorldPosition(ruban.position.clone()); jeu.cheval().groupe.worldToLocal(v); return ruban.parent === jeu.cheval().os.corps && v.z > 0.25 * a.echelle && v.z < 0.75 && v.y > 0.3; }));
+    await p.evaluate(() => passer(() => jeu.spectacle.etat === 'choix'));
+    verif('son bouton porte maintenant le ruban', (await p.locator('#bas-piste .rosette').count()) === 1);
+
+    await clic(p, '#bas-piste button:nth-child(2)');
+    await p.evaluate(() => passer(() => !!document.querySelector('#bas-piste.nombres button')));
+    const compte = () => p.evaluate(() => jeu.spectacle.compte);
+    let k = await compte();
+    verif('compter : autant de choses que le nombre', (await p.evaluate(() => jeu.spectacle.choses.length)) === k.nombre && k.choix.includes(k.nombre), JSON.stringify(k));
+    await p.evaluate(() => passer(() => false, 1.5));
+    await toucher(() => jeu.spectacle.choses[1].o.position.clone().setY(0.2));
+    verif('toucher les choses aide à compter', (await p.locator('#chiffre').textContent()) === '1');
+    await clic(p, `#bas-piste button:nth-child(${k.choix.findIndex((n) => n !== k.nombre) + 1})`);
+    t = await p.evaluate(() => passer(() => !jeu.spectacle.occupe));
+    verif('une réponse à côté : on compte ensemble, et elle peut rejouer', t < 15 && (await p.evaluate(() => [...dites].some((x) => x.includes('On compte ensemble')))) && (await p.locator('#bas-piste button:disabled').count()) === 1 && (await compte()).nombre === k.nombre);
+    t = await p.evaluate(() => passer(() => { const s = jeu.spectacle; if (s.compte && !s.occupe) s.repondre(s.compte.nombre); return s.etat === 'remise'; }, 90));
+    verif('il compte jusqu’au bout avec son sabot', t < 70 && (await p.evaluate(() => ['Un !', 'Deux !', 'Trois !', 'Six !'].every((x) => dites.has(x)))), `${t.toFixed(0)} s`);
+    await p.evaluate(() => passer(() => jeu.spectacle.etat === 'choix'));
+
+    await clic(p, '#bas-piste button:nth-child(3)');
+    await p.evaluate(() => passer(() => false, 2));
+    for (const f of [1, 5, 6]) {
+      await clic(p, `#bas-piste button:nth-child(${f})`);
+      t = await p.evaluate(() => passer(() => !jeu.spectacle.occupe));
+      verif(`la figure ${f} se termine`, t < 14, `${t.toFixed(0)} s`);
+    }
+    verif('une étoile par figure', (await p.locator('#haut-piste .faite').count()) === 3);
+    await p.evaluate(() => dispatchEvent(new Event('retour')));
+    verif('la maison ramène au choix des numéros', (await p.locator('#bas-piste.numeros button').count()) === 3 && (await p.evaluate(() => document.querySelector('#ui').dataset.lieu)) === 'piste');
+    await clic(p, '#bas-piste button:nth-child(3)');
+    t = await p.evaluate(() => passer(() => { const s = jeu.spectacle; if (!s.occupe && s.etat === 'figures') s.figure(['cabrer', 'tourner', 'danser', 'reverence'][s.faites]); return s.etat === 'remise'; }));
+    verif('quatre figures au choix, et c’est le grand final', t < 40, `${t.toFixed(0)} s`);
+    // On part sans attendre la fin : rien n'est perdu
+    await clic(p, '#maison');
+    await lieu(p, 'cour');
+    verif('partir plus tôt ne perd ni ruban ni autocollant', (await biscuit()).rubans.join() === 'couleurs,compter,figures' && (await sauve(p)).autocollants.filter((x) => x.startsWith('ruban-')).length === 3);
+    verif('Lune n’a pas ses rubans', !(await sauve(p)).chevaux[0].rubans?.length);
+    await clic(p, '#boxes button:nth-child(2)');
+    await lieu(p, 'stalle');
+    verif('dans la stalle, tout est à sa place', await p.evaluate(() => { const g = jeu.cheval().groupe; return g.position.length() === 0 && g.rotation.y === 0 && jeu.vie().vitesse === 0 && !jeu.cheval().os.corps.children.some((x) => x === jeu.spectacle.ruban); }));
+  },
   async dodo() {
     const p = await ouvrir(await nouveau(), 'nom=Lune&porte=selle,lunettes');
     await lieu(p, 'stalle');

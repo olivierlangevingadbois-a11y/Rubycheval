@@ -40,6 +40,7 @@ const GENRES = {
   goutte: { dessin: rond, couleurs: ['#7cc8f5', '#b5e3fb'], taille: 0.04, elan: 0.9, poids: 4, etale: 0.12, vie: 0.7 },
   bulle: { dessin: rond, contour: '#ffffff', couleurs: ['#d9f4ff', '#ffe3f4', '#ffffff'], taille: 0.085, elan: 0.35, poids: -0.12, etale: 0.2, vie: 1.5, creux: true },
   paille: { dessin: (x) => x.rect(2, 28, 60, 8), couleurs: ['#f6dd8e', '#e5bf62', '#fbe9ac'], taille: 0.17, elan: 0.1, poids: 1.6, etale: 0.7, vie: 1.1 },
+  confetti: { dessin: (x) => x.rect(14, 22, 36, 20), couleurs: ['#f4697b', '#fbdc5c', '#74cf7a', '#5fb0ee', '#a57be0', '#ff9ec4'], taille: 0.17, elan: 0.15, poids: 0.85, etale: 3.4, vie: 2.8 },
   poussiere: { dessin: rond, couleurs: ['#d8c4a2', '#c9b08a'], taille: 0.13, elan: 0.25, poids: 0.1, etale: 0.12, vie: 0.7, opacite: 0.45 },
 } satisfies Record<string, Genre>;
 
