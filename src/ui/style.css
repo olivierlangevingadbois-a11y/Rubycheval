@@ -133,7 +133,7 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 .carre.trois { top: calc(var(--cote) * 2 + 52px); }
 /* Un nouveau cheval attend dans la cour, ou un nouveau chemin est ouvert */
 #maison[data-cadeau] { overflow: visible; border-color: #ffd34d; animation: battre 1.5s ease-in-out infinite; }
-#balade[data-cadeau] { box-shadow: 0 0 0 7px #ffd34d, 0 6px 0 7px rgb(91 53 36 / 0.32); }
+:is(#balade, #dodo)[data-cadeau] { box-shadow: 0 0 0 7px #ffd34d, 0 6px 0 7px rgb(91 53 36 / 0.32); }
 
 /* Où veux-tu aller ? Une grande image par lieu */
 #chemins {
@@ -163,6 +163,7 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 #boxes span { position: absolute; left: 50%; transform: translate(-50%, -50%); max-width: 96%; padding: 0.1em 0.5em 0.24em; border-radius: 0.45em; background: linear-gradient(#d39a62, #c08450); border: 0.13em solid #8a5432; color: #fff8ea; text-shadow: 0 2px 0 rgb(91 53 36 / 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #boxes :is(.visiteur, .prochain) span { width: 44%; padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
 #boxes .visiteur span { width: 54%; animation: tournoyer 1.5s ease-in-out infinite; }
+#boxes .bebe span { top: 100%; }
 #boxes svg { display: block; width: 100%; overflow: visible; }
 @keyframes tournoyer { 50% { transform: translate(-50%, -50%) scale(1.16) rotate(8deg); } }
 
@@ -202,7 +203,7 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 #livre.autocollants button { min-width: 0; min-height: 0; display: grid; place-items: center; }
 #livre.autocollants canvas { max-width: 100%; max-height: 100%; min-height: 0; aspect-ratio: 1; }
 /* La deuxième page : moins d'autocollants, plus grands */
-#livre.lieux { grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); }
+#livre.lieux { grid-template: repeat(3, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr)); }
 #tourner { --taille: calc(var(--cote) * 0.88); right: auto; left: calc(max(16px, env(safe-area-inset-left)) + var(--cote) * 0.06); top: auto; bottom: 2.4vmin; margin: 0; background: #a57be0; }
 #tourner[data-retour] svg { transform: scaleX(-1); }
 #livre.photos { grid-template-columns: repeat(auto-fill, minmax(min(30%, 300px), 1fr)); align-content: start; gap: 3vmin; }
@@ -362,6 +363,7 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
   text-shadow: 0 2px 0 rgb(91 53 36 / 0.6);
   pointer-events: none;
 }
+#plaque small { display: block; margin-top: -0.12em; font-size: 0.7em; }
 [data-guide] #plaque { left: 50%; transform: translateX(-50%); }
 
 #clavier { margin: 6vh auto auto; padding: 18px; border: 0; border-radius: 28px; background: var(--creme); }

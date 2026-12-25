@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { monterBete, type Corps } from '../balade/charger';
 import { Animateur } from '../cheval/animer';
 import { construireCheval, type Cheval } from '../cheval/construire';
+import { Petit } from '../cheval/petit';
 import type { Apparence } from '../data/robes';
 import { MAX_CHEVAUX } from '../model/ecurie';
 import { brouette, creerObjet } from '../soins/objets';
@@ -19,13 +20,15 @@ export const COULEURS_BOX = ['#f58cb8', '#ffc94a', '#62b6f2', '#7fcf74', '#a988e
 interface Habitant { cle: string; cheval: Cheval; vie: Animateur }
 
 export interface Cour extends Decor {
-  /** Installe les chevaux dans leur box, dans l'ordre. */
-  loger(looks: Apparence[]): void;
+  /** Installe les chevaux dans leur box, dans l'ordre. Le poulain attend devant le `box` de sa maman. */
+  loger(looks: Apparence[], bebe: { look: Apparence; box: number } | null): void;
   /** Montre les `n` premiers box. */
   cadrer(camera: THREE.PerspectiveCamera, n: number): void;
   vivre(dt: number, regard: THREE.Vector3): void;
   /** Où afficher ce qui va avec un box : le milieu de sa porte, et le haut de son ouverture. */
   reperes(i: number): { porte: THREE.Vector3; haut: THREE.Vector3; demi: number };
+  /** Où est le poulain. */
+  bebe(): { pieds: THREE.Vector3; tete: THREE.Vector3; demi: number };
 }
 
 export function construireCour(scene: THREE.Scene): Cour {
@@ -184,6 +187,8 @@ export function construireCour(scene: THREE.Scene): Cour {
 
   scene.add(groupe);
   let habitants: Habitant[] = [];
+  let petit: Petit | null = null, clePetit = '';
+  const place = new THREE.Vector3();
   let visibles = 3, temps = 0, images = 0;
 
   return {
@@ -196,7 +201,7 @@ export function construireCour(scene: THREE.Scene): Cour {
     avancer: (t) => { nuages.rotation.y = t * 0.006; },
     densite: (d) => { for (const m of semis) m.count = Math.round(m.userData.total * d); },
 
-    loger(looks) {
+    loger(looks, bebe) {
       const anciens = new Map(habitants.map((h) => [h.cle, h]));
       habitants = looks.map((look, i) => {
         const cle = i + JSON.stringify([look.silhouette, look.robe, look.criniere, look.marques, look.accessoires, look.teinte]);
@@ -218,6 +223,18 @@ export function construireCour(scene: THREE.Scene): Cour {
       for (const h of anciens.values()) {
         h.cheval.groupe.removeFromParent();
         h.cheval.liberer();
+      }
+      // Le poulain se place entre deux box, du côté où il y a de la place
+      const cle = JSON.stringify(bebe?.look ?? '');
+      if (cle !== clePetit) {
+        petit?.liberer();
+        petit = bebe && new Petit(groupe, bebe.look);
+        clePetit = cle;
+      }
+      if (petit && bebe) {
+        const cote = bebe.box + 1 < Math.max(3, looks.length) ? 1 : -1;
+        place.set((bebe.box + cote / 2) * PAS, 0, 0.98);
+        petit.poser(place.x, place.z, -0.16 * cote);
       }
       volets.forEach((v, i) => { v.visible = i >= habitants.length; });
       if (!canards.length)
@@ -244,6 +261,7 @@ export function construireCour(scene: THREE.Scene): Cour {
       temps += dt;
       if (images++ % 3 === 0) soleil.shadow.needsUpdate = true;
       for (const h of habitants) h.vie.avancer(dt, regard);
+      petit?.vivre(dt, regard);
       // Les canards vont et viennent devant les box, en se dandinant
       const large = (visibles - 1) * PAS + 1.2, milieu = ((visibles - 1) * PAS) / 2;
       for (const { corps: { groupe: g }, pas } of canards) {
@@ -254,5 +272,6 @@ export function construireCour(scene: THREE.Scene): Cour {
     },
 
     reperes: (i) => ({ porte: new THREE.Vector3(i * PAS, PORTE / 2 + 0.04, 0.12), haut: new THREE.Vector3(i * PAS, HAUT, 0.12), demi: PAS / 2 }),
+    bebe: () => ({ pieds: place, tete: place.clone().setY(1), demi: PAS * 0.36 }),
   };
 }

@@ -1,5 +1,5 @@
 // Les autocollants de l'album : un pour chaque « première fois ». L'ordre est celui des pages :
-// trente dans la première, le reste (les autres lieux de balade) dans la deuxième.
+// trente dans la première, le reste (les autres lieux de balade et le poulain) dans la deuxième.
 // En touchant un autocollant, Ruby réentend la phrase de ce moment-là.
 
 import type { CodePhrase } from './phrases';
@@ -53,6 +53,9 @@ export const AUTOCOLLANTS = [
   { id: 'manchot', nom: 'Pingouin', voix: 'bal-28' },
   { id: 'renne', nom: 'Renne', voix: 'bal-29' },
   { id: 'bonhomme', nom: 'Bonhomme de neige', voix: 'bal-30' },
+  { id: 'poulain', nom: 'Poulain', voix: 'pou-02' },
+  { id: 'poulain-calin', nom: 'Câlin au poulain', voix: 'pou-06' },
+  { id: 'poulain-balade', nom: 'Balade avec le poulain', voix: 'pou-07' },
 ] as const satisfies Autocollant[];
 /** Combien d'autocollants dans la première double page. */
 export const PAGE = 30;

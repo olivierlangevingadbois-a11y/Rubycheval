@@ -23,12 +23,22 @@ export interface Portraits {
 /** Ce qui vient de changer sur le cheval. */
 export type Changement = 'silhouette' | 'couleurs' | 'nom' | 'tenue' | 'teinte';
 
+const POULAIN = `<g transform="translate(14 22) scale(.72)"><path d="${tete}" fill="#d98a52"/>${oeil}</g>`;
+/** Le bouton pour passer de la maman à son poulain, et l'inverse. */
+export const passage = (vers: 'bebe' | 'maman'): Theme => ({
+  id: vers, nom: vers === 'bebe' ? 'Le poulain' : 'La maman', voix: vers === 'bebe' ? 'pou-03' : 'cre-03', angle: 0.95, pres: 0,
+  dessin: `${vers === 'bebe' ? POULAIN : `<path d="${tete}" fill="#d98a52"/>${oeil}`}<path d="M80 34 C66 24 72 12 80 19 C88 12 94 24 80 34 Z" fill="#ff5f8a"/>`,
+  options: () => [],
+  choisir() {},
+});
+
 export function themesLook(ami: ChevalSauve, portraits: Portraits, change: (c: Changement) => void, panneau: Panneau): Theme[] {
+  const bebe = ami.silhouette === 'poulain';
   const nommer = (nom: string) => {
     ami.nom = nom.slice(0, LONGUEUR_NOM);
     change('nom');
   };
-  return [
+  const themes: Theme[] = [
     {
       id: 'silhouette', nom: 'Poney ou cheval', voix: 'cre-02', angle: 1.1, pres: 0,
       dessin: `<g transform="translate(-6 40) scale(.56)"><path d="${tete}" fill="#e3b05a"/></g><g transform="translate(28 8) scale(.8)"><path d="${tete}" fill="#8a4f2b"/></g>`,
@@ -40,7 +50,7 @@ export function themesLook(ami: ChevalSauve, portraits: Portraits, change: (c: C
       },
     },
     {
-      id: 'robe', nom: 'Couleur du cheval', voix: 'cre-03', angle: 0.95, pres: 0,
+      id: 'robe', nom: 'Couleur du cheval', voix: bebe ? 'pou-03' : 'cre-03', angle: 0.95, pres: 0,
       dessin: `<path d="${tete}" fill="#c4692f"/>${oeil}`,
       options: () => ROBES.map((r) => ({ id: r.id, nom: r.nom, fond: `url(${portraits.robes[r.id]})`, choisi: ami.robe === r.id })),
       choisir(id) {
@@ -83,7 +93,7 @@ export function themesLook(ami: ChevalSauve, portraits: Portraits, change: (c: C
       },
     },
     {
-      id: 'nom', nom: 'Son nom', voix: 'cre-06', angle: 0.6, pres: 0.35,
+      id: 'nom', nom: 'Son nom', voix: bebe ? 'pou-04' : 'cre-06', angle: 0.6, pres: 0.35,
       dessin: `<rect x="6" y="30" width="88" height="44" rx="12" fill="#c48652" stroke="#8a5432" stroke-width="6"/>${etoile(28, 52, 1.2)}<path d="M46 46 H80 M46 59 H70" stroke="#fff8ea" stroke-width="7" stroke-linecap="round"/><path d="M30 30 L50 12 L70 30" fill="none" stroke="#8a5432" stroke-width="5"/>`,
       options: () => [
         ...NOMS.map((n) => ({ id: n.nom, nom: n.nom, dessin: n.dessin, choisi: ami.nom === n.nom })),
@@ -101,6 +111,7 @@ export function themesLook(ami: ChevalSauve, portraits: Portraits, change: (c: C
       pret: () => !!ami.nom,
     },
   ];
+  return bebe ? themes.slice(1) : themes; // un poulain n'est ni un poney ni un grand cheval
 }
 
 const RAYONS: { id: Rayon; nom: string; dessin: string; angle: number; pres: number }[] = [

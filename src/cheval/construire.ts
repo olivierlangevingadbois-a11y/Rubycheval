@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { accessoire, type IdAccessoire } from '../data/accessoires';
-import { criniere, robe, type Apparence, type Robe, type Silhouette } from '../data/robes';
+import { criniere, robe, type Apparence, type Corps, type Robe } from '../data/robes';
 import { anatomie, type Anatomie } from './anatomie';
 import { ajouter, distance, gradient, poser, type V3 } from './forme';
 import { etoffe, formeMarque, formes, formesAiles, jeter, TRESSES } from './accessoires';
@@ -12,6 +12,8 @@ import urlCheval from './moules/cheval.bin?url';
 import urlPoney from './moules/poney.bin?url';
 import urlChevalLoin from './moules/cheval-loin.bin?url';
 import urlPoneyLoin from './moules/poney-loin.bin?url';
+import urlPoulain from './moules/poulain.bin?url';
+import urlPoulainLoin from './moules/poulain-loin.bin?url';
 
 interface Moule {
   a: Anatomie;
@@ -20,8 +22,8 @@ interface Moule {
 }
 
 /** « loin » : trois fois moins de triangles, pour voir toute l'écurie d'un coup. */
-type Modele = Silhouette | `${Silhouette}-loin`;
-const FICHIERS: Record<Modele, string> = { cheval: urlCheval, poney: urlPoney, 'cheval-loin': urlChevalLoin, 'poney-loin': urlPoneyLoin };
+type Modele = Corps | `${Corps}-loin`;
+const FICHIERS: Record<Modele, string> = { cheval: urlCheval, poney: urlPoney, 'cheval-loin': urlChevalLoin, 'poney-loin': urlPoneyLoin, poulain: urlPoulain, 'poulain-loin': urlPoulainLoin };
 const moules = {} as Record<Modele, Moule>;
 
 /** L'aperçu en une seule page contient les fichiers en base64, sans rien à télécharger. */
@@ -53,7 +55,7 @@ export async function chargerMoules() {
         g.userData = { ombre: prendre(Uint8Array, n), t: prendre(Uint8Array, n), nuance: prendre(Uint8Array, n) };
         return g;
       };
-      moules[s] = { a: anatomie(s.replace('-loin', '') as Silhouette), corps: partie(), crins: partie() };
+      moules[s] = { a: anatomie(s.replace('-loin', '') as Corps), corps: partie(), crins: partie() };
     }),
   );
 }
@@ -193,8 +195,9 @@ export interface Cheval {
 }
 
 export function construireCheval(apparence: Apparence, loin = false): Cheval {
-  const modele: Modele = loin ? `${apparence.silhouette}-loin` : apparence.silhouette, m = moules[modele];
-  const { a } = m;
+  const { silhouette, taille = 1 } = apparence;
+  const modele: Modele = loin ? `${silhouette}-loin` : silhouette, m = moules[modele];
+  const a = { ...m.a, echelle: m.a.echelle * taille, hauteur: m.a.hauteur * taille };
   const os: Record<string, THREE.Bone> = {};
   const liste = a.os.map((o) => {
     const b = new THREE.Bone();

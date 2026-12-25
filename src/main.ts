@@ -9,6 +9,7 @@ import { Animateur } from './cheval/animer';
 import { photographierAccessoire } from './cheval/accessoires';
 import { anatomie } from './cheval/anatomie';
 import { chargerMoules, construireCheval, type Cheval } from './cheval/construire';
+import { Petit } from './cheval/petit';
 import { accessoire, type IdAccessoire } from './data/accessoires';
 import type { IdAutocollant } from './data/autocollants';
 import { LIEUX, type IdLieu } from './data/lieux';
@@ -20,6 +21,7 @@ import { MAX_CHEVAUX, prochain, visite, visiteur } from './model/ecurie';
 import { Envies, ENVIES, type Envie, type Soin } from './model/envies';
 import { aDecouvrir, avance, ouvert, ouverts } from './model/lieux';
 import { Photos } from './model/photos';
+import { attendu, bebeDe, lookBebe, mamanDe, naitre } from './model/poulain';
 import { charger, sauver } from './model/sauvegarde';
 import { construireCour, type Cour } from './monde/cour';
 import { Particules } from './monde/particules';
@@ -39,14 +41,14 @@ import { montrerBoxes, placerBoxes, type Box } from './ui/cour';
 import { Panneau } from './ui/panneau';
 import { installerParents } from './ui/parents';
 import { battreCoeur, installerOutils, montrerAmitie, montrerEnvie, trouverOutil } from './ui/stalle';
-import { POSES, themesLook, themesPhoto, themesSellerie, type Changement, type Portraits } from './ui/themes';
+import { passage, POSES, themesLook, themesPhoto, themesSellerie, type Changement, type Portraits } from './ui/themes';
 import { decouperCheval, detourer, rondeLieu, vignetteAutocollant } from './ui/vignettes';
 import { Vue } from './vue';
 
 // Options de vérification : ?q=0 (qualité fixe), ?robe=…&criniere=…&silhouette=…&angle=…&zoom=…,
 // ?photos=0 (boutons sans image), ?envie=carotte (première envie), ?avance=5 (secondes d'animation),
 // ?lieu=stalle|pre|sellerie|balade|cour|photo, ?chemin=pre|foret|plage|neige, ?ou=x,z,direction et ?allure=0|1|2 (en balade), ?nom=…, ?marques=liste,balzanes, ?porte=selle,bonnet&teinte=bleu,
-// ?rapide (rattrape le temps perdu quand l'ordinateur de vérification est lent)
+// ?bebe=nom (le cheval a un poulain), ?rapide (rattrape le temps perdu quand l'ordinateur de vérification est lent)
 const options = new URLSearchParams(location.search);
 const partie = await charger();
 /** Le cheval dont Ruby s'occupe. */
@@ -58,6 +60,7 @@ if (options.has('nom')) ami.nom = options.get('nom')!;
 if (options.has('teinte')) ami.teinte = options.get('teinte')!;
 if (options.has('marques')) ami.marques = options.get('marques')!.split(',');
 if (options.has('porte')) ami.accessoires = options.get('porte')!.split(',').filter(accessoire);
+if (options.has('bebe')) naitre(partie, ami).nom = options.get('bebe')!;
 
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('scene') as HTMLCanvasElement;
@@ -79,6 +82,8 @@ const particules = new Particules(scene);
 // --- Le cheval -------------------------------------------------------------
 let cheval: Cheval;
 let vie: Animateur;
+/** Son poulain, s'il en a un. */
+let petit: Petit | null = null;
 function installerCheval() {
   if (cheval) {
     scene.remove(cheval.groupe);
@@ -89,8 +94,17 @@ function installerCheval() {
   scene.add(cheval.groupe);
   if (envies.actuelle === 'brosse' || envies.actuelle === 'laver') cheval.salir(1);
   vie.gene = envies.actuelle === 'sabots';
+  installerPetit();
 }
-const ton = () => (ami.silhouette === 'poney' ? 1.22 : 1);
+function installerPetit() {
+  petit?.liberer();
+  const b = bebeDe(partie, ami);
+  petit = b && new Petit(scene, lookBebe(partie, b));
+  if (petit) petit.groupe.visible = AVEC_PETIT.includes(lieu);
+}
+/** Où le poulain accompagne sa maman. Dans la cour, il est devant son box. */
+const AVEC_PETIT: Lieu[] = ['stalle', 'balade', 'photo'];
+const ton = () => ({ cheval: 1, poney: 1.22, poulain: 1.7 })[ami.silhouette];
 
 /** Petites photos du cheval, utilisées comme boutons. */
 function photographier(): Portraits {
@@ -168,6 +182,7 @@ function montrerLieu(l: Lieu) {
   $('ui').dataset.lieu = l;
   $('cadenas').hidden = l !== 'stalle' && l !== 'cour' && $('accueil').classList.contains('parti');
   if (cheval) cheval.groupe.visible = l !== 'cour';
+  if (petit) petit.groupe.visible = AVEC_PETIT.includes(l);
 }
 
 let reglage = NIVEAUX[0];
@@ -186,6 +201,7 @@ function allerA(l: Lieu, ensuite?: () => void, pendant?: () => void) {
     montrerMain();
     if (lieu === 'balade') balade.sortir();
     if (lieu === 'photo') poser(POSES[0].id);
+    if (ami === partie.poulain && l !== 'pre') choisirCheval(mamanDe(partie, partie.poulain));
     pendant?.();
     if (l === 'balade') allures.photos(photographierPoses(([[1.25, 0.4], [3, 0.24], [5.6, 0.45]] as const).map(([v, phase]) => (a) => a.poserAllure(v, phase))));
     if (l === 'cour') preparerCour();
@@ -193,12 +209,16 @@ function allerA(l: Lieu, ensuite?: () => void, pendant?: () => void) {
     montrerLieu(l);
     taille();
     Object.assign(vue, { angle: options.has('angle') ? Number(options.get('angle')) : l === 'stalle' ? 0.82 : l === 'photo' ? 0.7 : 0.95, haut: 0.17, vitesse: 0, pres: 0, presVoulu: 0, bas: 0, basVoulu: 0, cible: null, hautVoulu: null });
-    if (!options.has('zoom')) vue.zoomVoulu = l === 'photo' ? 1.16 : 1; // de la place pour les sauts et les cornes
+    placerPetit();
+    if (!options.has('zoom')) vue.zoomVoulu = l === 'photo' ? 1.16 : zoomLook(); // de la place pour les sauts et les cornes
     cadrer(null);
     voile.classList.remove('ferme');
     ensuite?.();
   }, 300);
 }
+
+/** On s'approche du poulain : il est tout petit. */
+const zoomLook = () => (ami.silhouette === 'poulain' ? 0.8 : 1);
 
 function taille() {
   if (lieu === 'balade') balade.taille();
@@ -335,7 +355,7 @@ let promenade = 0;
 /** Construit le grand pré, une fois l'accueil affiché, pour ne pas retarder l'ouverture du jeu. */
 function preparerBalade() {
   if (balade) return;
-  balade = new Balade({ scene, camera, particules, cheval: () => cheval, vie: () => vie, gagner: gagnerEnBalade, premier, fers: montrerFers, rentrer: rentrerDeBalade });
+  balade = new Balade({ scene, camera, particules, cheval: () => cheval, vie: () => vie, petit: () => petit, gagner: gagnerEnBalade, premier, fers: montrerFers, rentrer: rentrerDeBalade });
   preparerLieu('pre');
   if (options.has('rapide')) Object.assign(window, { balade }); // pour scripts/jouer.mjs
 }
@@ -399,6 +419,7 @@ function rentrerDeBalade() {
     attente = 4.5;
     dire('bal-19');
     premier('balade');
+    if (petit) premier('poulain-balade');
     if (balade.lieu !== 'pre') premier(balade.lieu);
     guetterVisite();
   });
@@ -461,7 +482,89 @@ function lever() {
     vie.reagir('ebrouer');
     ebrouement();
     etinceler([0.35, cheval.anatomie.yCorps + 0.2, 0], 10);
+    if (attendu(partie)) naissance();
   }, 1100);
+}
+
+// --- Le poulain ------------------------------------------------------------------
+/** A-t-on déjà dit, depuis l'ouverture du jeu, qu'une surprise attend ? */
+let annonceBebe = false;
+/** Secondes avant de choisir le nom du bébé. */
+let bapteme = 0;
+
+/** Au matin, un bébé est là, à côté de sa maman. */
+function naissance() {
+  naitre(partie, ami);
+  sauver(partie);
+  installerPetit();
+  placerPetit();
+  bapteme = 5.5;
+  reussite(true);
+  dire('pou-02');
+  premier('poulain');
+  guetterVisite();
+  petit!.vie.reagir('joie');
+  particules.lancer('etoile', eclat.copy(petit!.groupe.position).setY(0.8), 26);
+  particules.lancer('coeur', eclat, 8);
+  setTimeout(() => hennissement(1.7), 900);
+}
+
+/** Ruby choisit les couleurs et le nom du bébé, comme pour un nouveau cheval. */
+function baptiser() {
+  allerA('pre', () => {
+    dire('pou-03');
+    vie.reagir('joie');
+  }, () => {
+    choisirCheval(partie.poulain!);
+    panneau.montrer(themesLook(ami, portraits, changer, panneau), () => {
+      sauver(partie);
+      dire('pou-05');
+      reussite(true);
+      vie.reagir('joie');
+      hennissement(ton());
+      etinceler([0, 1.4, 0.4], 22);
+      $('ui').dataset.lieu = '';
+      setTimeout(() => allerA('stalle', () => dire('sav-02')), 2800);
+    });
+  });
+}
+
+/** Près de sa maman, dans la stalle ou au studio. Là, il tourne avec elle. */
+function placerPetit() {
+  if (!petit) return;
+  if (lieu === 'photo') {
+    petit.poser(1.05, 0.25, 0.12, -vue.angle);
+    petit.groupe.position.y = (pose.haut ?? 0) * 0.7;
+  } else petit.poser(...placeStalle());
+}
+/** À côté de la croupe, plus près si la maman est petite. Pendant les soins, il recule pour ne rien cacher. */
+function placeStalle(): [number, number, number] {
+  if ((soins.outil && GESTES[soins.outil]) || crottins.tas.length) return [0.2, -1.55, 0.7];
+  const e = cheval.anatomie.echelle;
+  return [0.88 * e, -0.76 * e, 0.74];
+}
+
+function vivrePetit(dt: number) {
+  if (!petit) return;
+  if (lieu === 'photo') placerPetit();
+  else petit.aller(dt, ...placeStalle());
+  petit.vie.dort = petit.vie.couche = vie.dort;
+  if (lieu === 'photo' && pose.reaction) petit.vie.reagir(pose.reaction);
+  petit.vivre(dt, camera.position, lieu === 'stalle');
+}
+
+/** Un câlin au bébé, dans la stalle, au studio ou pendant une pause en balade. */
+function calinerPetit(point: THREE.Vector3) {
+  if (!petit!.vie.reagir('calin')) return;
+  particules.lancer('coeur', point, 8);
+  hennissement(1.7);
+  dire('pou-06');
+  premier('poulain-calin');
+}
+/** Le bébé, s'il est touché et que sa maman n'est pas devant. */
+function petitTouche(x: number, y: number, maman: { d: number } | null) {
+  const b = petit?.groupe.visible ? zoneTouchee(x, y, petit.cheval) : null;
+  return b && (!maman || b.d < maman.d) ? b.point : null;
 }
 
 function avancerNuit(dt: number) {
@@ -492,14 +595,14 @@ function placerBulle() {
 const rayon = new THREE.Raycaster();
 const sphere = new THREE.Sphere();
 const impact = new THREE.Vector3();
-function zoneTouchee(x: number, y: number) {
+function zoneTouchee(x: number, y: number, qui = cheval) {
   rayon.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
   let mieux: { nom: string; point: THREE.Vector3; d: number } | null = null;
-  const { os: liste, zones, echelle } = cheval.anatomie;
+  const { os: liste, zones, echelle } = qui.anatomie;
   for (const z of zones) {
     const pivot = liste.find((o) => o.nom === z.os)!.pivot;
     sphere.center.set(z.centre[0] - pivot[0], z.centre[1] - pivot[1], z.centre[2] - pivot[2]);
-    cheval.os[z.os].localToWorld(sphere.center);
+    qui.os[z.os].localToWorld(sphere.center);
     sphere.radius = z.rayon * echelle;
     if (!rayon.ray.intersectSphere(sphere, impact)) continue;
     const d = impact.distanceTo(camera.position);
@@ -519,6 +622,8 @@ function caresser(x: number, y: number) {
     soins.lacher(false);
     return;
   }
+  const bebe = petitTouche(x, y, z);
+  if (bebe) return calinerPetit(bebe);
   if (!z) return;
   const dansStalle = lieu === 'stalle';
   if (z.nom === 'tete' || z.nom === 'cou' || (z.nom === 'corps' && envies.actuelle === 'calin' && dansStalle)) {
@@ -547,7 +652,9 @@ canvas.addEventListener('pointerdown', (e) => {
   if (lieu === 'balade') {
     // À l'arrêt, toucher le cheval le caresse. Sinon, le doigt montre où aller.
     const z = balade.trajet.cible ? null : zoneTouchee(e.clientX, e.clientY);
-    if (z) balade.caresser(z.point);
+    const bebe = balade.trajet.cible ? null : petitTouche(e.clientX, e.clientY, z);
+    if (bebe) calinerPetit(bebe);
+    else if (z) balade.caresser(z.point);
     else balade.appuyer(e.clientX, e.clientY);
     return;
   }
@@ -587,6 +694,13 @@ addEventListener('pointerdown', (e) => {
 
 // --- Choisir le look et les accessoires ------------------------------------------
 const panneau = new Panneau((t) => {
+  if (t.id === 'bebe' || t.id === 'maman') {
+    // On passe de la maman au poulain, sans changer de lieu
+    choisirCheval(t.id === 'bebe' ? partie.poulain! : mamanDe(partie, partie.poulain!));
+    if (!options.has('zoom')) vue.zoomVoulu = zoomLook();
+    etinceler([0, cheval.anatomie.yCorps, 0.3], 12);
+    return montrerLook();
+  }
   if (lieu === 'stalle' || lieu === 'cour' || options.has('angle')) return;
   Object.assign(vue, { cible: t.angle, vitesse: 0, presVoulu: t.pres });
 });
@@ -602,6 +716,8 @@ function photoAccessoire(id: IdAccessoire) {
 
 function afficherNom() {
   $('plaque').textContent = ami.nom;
+  const bebe = bebeDe(partie, ami)?.nom;
+  if (bebe) $('plaque').append(Object.assign(document.createElement('small'), { textContent: `et ${bebe}` }));
   $('plaque').hidden = !ami.nom;
 }
 
@@ -623,6 +739,7 @@ function changer(quoi: Changement, id?: string) {
     vie.reagir('hennir');
     hennissement(ton());
   } else if (quoi !== 'tenue') return quoi === 'teinte' ? etinceler([0.3, a.yCorps + 0.2, 0.2], 8) : void vie.reagir('ebrouer');
+  if (id === 'corne' || id === 'ailes') installerPetit(); // le bébé licorne ressemble à sa maman
   if (!id || !ami.accessoires.includes(id)) return;
   const { place, voix } = accessoire(id)!;
   dire(voix);
@@ -633,6 +750,14 @@ function changer(quoi: Changement, id?: string) {
     vie.reagir('joie');
     reussite(false);
   }
+}
+
+/** Changer les couleurs du cheval, ou celles de son poulain. */
+function montrerLook() {
+  const themes = themesLook(ami, portraits, changer, panneau);
+  if (ami === partie.poulain) themes.unshift(passage('maman'));
+  else if (bebeDe(partie, ami)) themes.push(passage('bebe'));
+  panneau.montrer(themes, null, 1);
 }
 
 /** Première partie : on crée le cheval pas à pas. S'il existe déjà, il ne lui manque que son nom. */
@@ -661,11 +786,12 @@ function creer() {
 let boxes: Box[] = [];
 function preparerCour() {
   const attend = visite(partie), plein = prochain(partie);
-  cour.loger([...partie.chevaux, ...(attend ? [visiteur(partie)] : [])]);
+  const b = partie.poulain, maman = b && mamanDe(partie, b);
+  cour.loger([...partie.chevaux, ...(attend ? [visiteur(partie)] : [])], b ? { look: lookBebe(partie, b), box: partie.chevaux.indexOf(maman!) } : null);
   boxes = partie.chevaux.map((c): Box => ({ nom: c.nom, genre: 'cheval', toucher: () => allerVoir(c.id) }));
   if (attend) boxes.push({ nom: '', genre: 'visiteur', toucher: accueillir });
   else if (plein !== null) boxes.push({ nom: '', genre: 'prochain', plein, toucher: () => note(1) });
-  montrerBoxes(boxes);
+  montrerBoxes(boxes, b ? { nom: b.nom, toucher: () => allerVoir(maman!.id) } : null);
 }
 
 /** Ruby s'occupe maintenant de ce cheval. */
@@ -733,6 +859,7 @@ function guetterVisite() {
     gains.push({ voix: 'rec-05', image: async () => detourer(decouperCheval(decouper, visiteur(partie))) });
   }
   annonce = la;
+  $('dodo').toggleAttribute('data-cadeau', attendu(partie));
   // Un chemin de balade de plus ?
   const n = ouverts(partie).length;
   $('balade').toggleAttribute('data-cadeau', LIEUX.some((l) => aDecouvrir(partie, l)));
@@ -766,6 +893,7 @@ function poser(id: string) {
   pose = POSES.find((p) => p.id === id)!;
   Object.assign(vie, { vitesse: 0, vol: 0, broute: false }, pose.etat);
   cheval.groupe.position.y = pose.haut ?? 0;
+  if (petit) Object.assign(petit.vie, { vitesse: 0, vol: 0, broute: false }, pose.etat);
 }
 
 function versPhoto() {
@@ -842,7 +970,7 @@ $('maison').onclick = versStalle;
 addEventListener('retour', () => $('accueil').classList.contains('parti') && versStalle()); // bouton « retour » de la tablette
 $('look').onclick = () => {
   note(2);
-  panneau.montrer(themesLook(ami, portraits, changer, panneau), null, 1);
+  montrerLook();
   allerA('pre', () => dire('cre-03'));
 };
 $('sellerie').onclick = () => {
@@ -903,7 +1031,7 @@ async function demarrer() {
   montrerAmitie(ami.amitie);
   installerParents(partie, () => photos.vider());
   guetterVisite();
-  if (options.has('rapide')) Object.assign(window, { jeu: { soins, crottins, vue, get envies() { return envies; }, get ami() { return ami; }, partie, nuit, album, photos, vie: () => vie, cheval: () => cheval, cour: () => cour, camera } }); // pour scripts/jouer.mjs
+  if (options.has('rapide')) Object.assign(window, { jeu: { soins, crottins, vue, get envies() { return envies; }, get ami() { return ami; }, get petit() { return petit; }, partie, nuit, album, photos, vie: () => vie, cheval: () => cheval, cour: () => cour, camera } }); // pour scripts/jouer.mjs
 
   const chargement = Math.round(performance.now() - debut);
   let avant = performance.now();
@@ -929,12 +1057,20 @@ async function demarrer() {
       soins.avancer(dt);
       if (lieu === 'photo' && pose.reaction) vie.reagir(pose.reaction);
       vie.avancer(dt, camera.position);
+      if (petit?.groupe.visible) vivrePetit(dt);
     }
     particules.avancer(dt);
     decors[lieu].avancer(t / 1000);
     if (lieu === 'stalle' && $('accueil').classList.contains('parti')) {
       avancerNuit(dt);
-      if (nuit.t < 0 && !envies.actuelle && !soins.occupe && !cheminsOuverts() && !gains.length && prochainGain < 0 && (attente -= dt) < 0) nouvelleEnvie();
+      const calme = nuit.t < 0 && !soins.occupe && !cheminsOuverts() && !gains.length && prochainGain < 0;
+      if (partie.poulain && !partie.poulain.nom) {
+        if (calme && (bapteme -= dt) < 0) baptiser();
+      } else if (calme && attendu(partie) && !annonceBebe) {
+        annonceBebe = true;
+        prochainGain = 2.6;
+        gains.push({ voix: 'pou-01', image: () => vignetteAutocollant(decouper, 'dodo', true) });
+      } else if (calme && !envies.actuelle && (attente -= dt) < 0) nouvelleEnvie();
       placerBulle();
       const ou = soins.indice(indice)?.project(camera);
       if (ou) montrerMain(((ou.x + 1) / 2) * innerWidth, ((1 - ou.y) / 2) * innerHeight);

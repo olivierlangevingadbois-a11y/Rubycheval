@@ -6,6 +6,7 @@ import { auHasard, dire } from '../audio/voix';
 import { bond, coinCoin, croquer, ebrouement, hou, oiseau, petitCri, plouf, reussite, sabot, vague, vent } from '../audio/bruitages';
 import type { Animateur } from '../cheval/animer';
 import type { Cheval } from '../cheval/construire';
+import type { Petit } from '../cheval/petit';
 import type { IdAutocollant } from '../data/autocollants';
 import type { IdLieu } from '../data/lieux';
 import type { CodePhrase } from '../data/phrases';
@@ -24,6 +25,8 @@ interface Liens {
   particules: Particules;
   cheval: () => Cheval;
   vie: () => Animateur;
+  /** Le poulain, si sa maman est en balade. */
+  petit: () => Petit | null;
   /** Un petit plus pour l'amitié. */
   gagner: (points: number) => void;
   /** Nombre de fers trouvés dans cette balade. */
@@ -69,6 +72,8 @@ export class Balade {
   private temps = 0;
   private dits = new Set<string>();
   private trouves = 0;
+  /** Mètres parcourus avec le poulain. */
+  private ensemble = 0;
   private bouche = new THREE.Vector3();
   private tete = new THREE.Vector3();
   private regard = new THREE.Vector3();
@@ -133,8 +138,17 @@ export class Balade {
     this.decor.arcEnCiel(null);
     // On voit d'abord le cheval de face, puis la caméra passe derrière lui
     this.angle = o.cap + (ou ? COTE : 2.5);
-    Object.assign(this, { y: this.sol(o.x, o.z), recul: 6.4, leve: 0, arret: 0, versGrange: false, ciel: 0, cote: COTE, doigt: null, touche: false, trouves: 0 });
+    Object.assign(this, { y: this.sol(o.x, o.z), recul: 6.4, leve: 0, arret: 0, versGrange: false, ciel: 0, cote: COTE, doigt: null, touche: false, trouves: 0, ensemble: 0 });
     this.dits.clear();
+    const petit = l.petit();
+    if (petit) {
+      petit.partir(t);
+      petit.suiveur.quandRetombe = () => {
+        this.dire('saut-petit', 'pou-08');
+        const { x, z } = petit.suiveur;
+        l.particules.lancer('poussiere', this.p.set(x, this.sol(x, z) + 0.08, z), 3, this.ici.paysage.poussiere);
+      };
+    }
     l.fers(0);
     l.particules.echelle = 1.9;
     l.cheval().ombreLegere(true);
@@ -168,6 +182,7 @@ export class Balade {
     Object.assign(v, { vitesse: 0, tour: 0, vol: 0, broute: false, attrait: null, mache: false, quandPose: null });
     g.position.set(0, 0, 0);
     g.rotation.set(0, 0, 0);
+    l.petit()?.rentrer();
     l.particules.echelle = 1;
     l.cheval().ombreLegere(false);
     this.doigt = null;
@@ -259,6 +274,11 @@ export class Balade {
     if (this.arret) this.regard.copy(l.camera.position);
     else this.regard.set(t.x + sx * 8 + sz * t.tour * 1.5, sol + 1.35 * cheval.anatomie.echelle, t.z + sz * 8 - sx * t.tour * 1.5);
     vie.avancer(dt, this.regard);
+    const petit = l.petit(), { etang } = this.ici.terrain;
+    if (petit) {
+      petit.promener(dt, t, this.ici.terrain, etang?.glace ? -9 : etang?.eau ?? EAU_MER, l.camera.position);
+      if ((this.ensemble += t.v * dt) > 9 && !t.saut) this.dire('petit', 'pou-07');
+    }
 
     g.updateMatrixWorld(true);
     cheval.os.tete.localToWorld(this.bouche.set(...cheval.anatomie.bouche));

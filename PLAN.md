@@ -280,7 +280,7 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0 à 6 et l'étape 7a sont faites. Ruby peut créer ses chevaux, en prendre soin
+**État :** les phases 0 à 6 et les étapes 7a et 7b sont faites. Ruby peut créer ses chevaux, en prendre soin
 de toutes les façons prévues, partir en balade dans quatre lieux, adopter jusqu'à six chevaux et
 remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
 
@@ -294,7 +294,7 @@ remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surto
 | **5. L'écurie complète** ✅ | Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
 | **6. Plusieurs chevaux et album** ✅ | La grange avec une stalle par cheval. L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
 | **7a. Nouveaux lieux** ✅ | Forêt, plage et montagne enneigée en balade, avec leurs animaux | moyenne |
-| **7b. Poulain** | Un bébé cheval qui suit sa maman | moyenne |
+| **7b. Poulain** ✅ | Un bébé cheval qui suit sa maman | moyenne |
 | **7c. Spectacle et mini-jeux** | Rubans, compter, couleurs | moyenne |
 | **7d. Saisons** | Halloween, Noël, Pâques… en décor de l'écurie | petite |
 
@@ -425,6 +425,22 @@ La phase 7 se fait en étapes, chacune avec une version jouable. **Étape 7a, le
 - **Une deuxième page d'album** avec 12 autocollants : les trois lieux et neuf animaux.
 - **Le même budget de dessin que le pré** : 130 000 à 170 000 triangles selon l'endroit. Chaque lieu
   se construit à la première visite, derrière le voile.
+
+**Étape 7b, le poulain :**
+
+- **Un vrai bébé, pas un cheval rétréci.** Il a son propre modèle : grandes pattes fines, dos court,
+  grosse tête, crinière en brosse. Il est plus petit si sa maman est un poney.
+- **Il naît la nuit.** À 30 points d'amitié en tout, le bouton du dodo brille. Au matin, un bébé est
+  là, à côté du cheval qui a dormi : c'est Ruby qui choisit la maman. La surprise attend aussi
+  longtemps qu'il faut.
+- **Un seul poulain, toujours avec sa maman** : dans sa stalle, devant son box, en balade et au
+  studio. Il n'a pas de besoins : on peut le caresser, c'est tout.
+- **Ruby choisit ses couleurs et son nom**, et peut les changer plus tard avec le bouton du look. Si
+  sa maman porte une corne ou des ailes, il en a aussi.
+- **En balade, il refait le chemin de sa maman** (`src/balade/suiveur.ts`) : à côté d'elle quand il y
+  a de la place, derrière sinon. Il saute où elle a sauté, et nage là où elle a pied.
+- **Trois autocollants de plus**, et trois places libres dans l'album pour la suite.
+- **Le poulain ajoute environ 10 000 triangles** en balade.
 
 ## 7. Essayer le jeu sur la tablette
 

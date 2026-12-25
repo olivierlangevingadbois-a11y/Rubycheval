@@ -60,6 +60,9 @@ export class Animateur {
   gene = false;
   /** Il dort debout : tête basse, yeux fermés. */
   dort = false;
+  /** Couché dans la paille, les pattes repliées : seulement pour un poulain. */
+  couche = false;
+  private allonge = 0;
   private levee: NomPatte = 'AvG';
   private leve = 0;
   private sommeil = 0;
@@ -164,6 +167,7 @@ export class Animateur {
     this.marcher(dt, vite, h);
     if (this.vol) this.franchir(this.vol);
     this.lever(dt);
+    this.coucher(dt);
 
     // Oreilles : chacune bouge de son côté
     for (const cote of ['G', 'D'] as const) {
@@ -270,6 +274,25 @@ export class Animateur {
       if (p.pose && !this.poses[n] && !this.vol && m > 0.5) this.quandPose?.(n);
       this.poses[n] = p.pose;
     });
+  }
+
+  /** Il plie les pattes et se couche sur le ventre. */
+  private coucher(dt: number) {
+    this.allonge += (+this.couche - this.allonge) * (1 - Math.exp(-dt * 1.6));
+    if (this.allonge < 0.004) return;
+    const { os, anatomie: a } = this.cheval, u = doux(this.allonge);
+    const vers = (o: string, x: number) => { os[o].rotation.x += (x - os[o].rotation.x) * u; };
+    os.corps.position.y += (a.yCorps * 0.31 - os.corps.position.y) * u;
+    os.corps.rotation.z += 0.1 * u;
+    for (const [c, k] of [['G', 1], ['D', 0.94]] as const) {
+      vers('bras' + c, -1.3 * k);
+      vers('canonAv' + c, 2.75 * k);
+      vers('sabotAv' + c, 0.4);
+      vers('cuisse' + c, -1.25 * k);
+      vers('jambe' + c, 2.45 * k);
+      vers('canonAr' + c, -2.5 * k);
+      vers('sabotAr' + c, 0.5);
+    }
   }
 
   /** Prend la pose d'une allure, pour la photo. */

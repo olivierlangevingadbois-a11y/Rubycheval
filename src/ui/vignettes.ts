@@ -42,14 +42,26 @@ const cylindre = (r: number, h: number, x: number, y: number, couleur: string, c
 };
 
 /** Un cheval entier, photographié tout seul. */
-export function decouperCheval(d: Studio['decouper'], look: Apparence) {
-  const c = construireCheval(look, true), v = new Animateur(c);
-  for (let i = 0; i < 20; i++) v.avancer(0.05, new THREE.Vector3(3, 1.4, 3));
-  c.groupe.updateMatrixWorld(true);
-  const image = d(c.groupe, [0.06, 0.85, 0]);
-  c.liberer();
+export const decouperCheval = (d: Studio['decouper'], look: Apparence) => decouperFamille(d, [{ look }], [0.06, 0.85, 0]);
+
+/** Un ou plusieurs chevaux dans la pose voulue, avec d'autres objets s'il le faut. */
+function decouperFamille(d: Studio['decouper'], famille: { look: Apparence; x?: number; z?: number; poser?: (v: Animateur) => void }[], tour: [number, number, number], ...objets: THREE.Object3D[]) {
+  const tout = new THREE.Group(), regard = new THREE.Vector3(3, 1.4, 3);
+  const chevaux = famille.map(({ look, x = 0, z = 0, poser }) => {
+    const c = construireCheval(look, true), v = new Animateur(c);
+    if (poser) poser(v);
+    for (let i = 0; i < 20; i++) v.avancer(0.05, regard);
+    c.groupe.position.set(x, 0, z);
+    tout.add(c.groupe);
+    return c;
+  });
+  for (const o of objets) tout.add(o);
+  tout.updateMatrixWorld(true);
+  const image = d(tout, tour);
+  for (const c of chevaux) c.liberer();
   return image;
 }
+const BEBE: Apparence = { silhouette: 'poulain', robe: 'alezan', criniere: 'dore', marques: ['etoile'], accessoires: [], teinte: 'rose' };
 
 const APPAREIL = '<rect x="8" y="28" width="84" height="56" rx="13" fill="#f2668b"/><path d="M34 29 L40 16 H60 L66 29 Z" fill="#d94873"/><rect x="8" y="46" width="84" height="16" fill="#ffb3cb"/><circle cx="50" cy="56" r="23" fill="#fff8ea"/><circle cx="50" cy="56" r="16" fill="#3a4a94"/><circle cx="50" cy="56" r="8" fill="#141b4d"/><circle cx="44" cy="50" r="4.5" fill="#fff"/><circle cx="79" cy="38" r="4.5" fill="#ffd34d"/>';
 const PAPILLON = '<path d="M49 44 C40 8 4 10 8 38 C10 54 30 56 48 52 C28 56 16 68 24 82 C34 94 48 74 50 56 C52 74 66 94 76 82 C84 68 72 56 52 52 C70 56 90 54 92 38 C96 10 60 8 51 44 Z" fill="#ff8fc0"/><circle cx="26" cy="32" r="8" fill="#ffd34d"/><circle cx="74" cy="32" r="8" fill="#ffd34d"/><circle cx="34" cy="74" r="6" fill="#fff"/><circle cx="66" cy="74" r="6" fill="#fff"/><path d="M50 36 V72" stroke="#5b3524" stroke-width="8" stroke-linecap="round"/><path d="M49 34 C46 24 42 20 38 18 M51 34 C54 24 58 20 62 18" stroke="#5b3524" stroke-width="3.5" fill="none" stroke-linecap="round"/>';
@@ -85,6 +97,15 @@ const SOURCES: Record<IdAutocollant, Source> = {
     return d(pieces([e], { emissive: '#8a5200', emissiveIntensity: 0.25 }), [0, -0.3, 0.08]);
   },
   adoption: (d) => decouperCheval(d, { silhouette: 'poney', robe: 'palomino', criniere: 'rose', marques: [], accessoires: [], teinte: 'rose' }),
+  poulain: (d) => decouperFamille(d, [{ look: BEBE }], [0.06, 0.7, 0]),
+  'poulain-calin'(d) {
+    const f = new THREE.Shape().moveTo(0, -0.2).bezierCurveTo(-0.42, 0.08, -0.22, 0.36, 0, 0.16).bezierCurveTo(0.22, 0.36, 0.42, 0.08, 0, -0.2);
+    const coeur = uni(new THREE.ExtrudeGeometry(f, { depth: 0.06, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 4 }).scale(0.9, 0.9, 0.9).rotateY(-0.35).translate(-0.42, 1.02, 0.2), '#ff5f8a', '#ff8fb0');
+    return decouperFamille(d, [{ look: BEBE, poser: (v) => { v.reagir('calin'); } }], [0.04, 0.35, 0], pieces([coeur]));
+  },
+  'poulain-balade': (d) => decouperFamille(d, [
+    { look: { ...BEBE, silhouette: 'cheval', marques: [] }, x: -0.5, poser: (v) => v.poserAllure(3, 0.24) }, { look: BEBE, x: 0.45, z: 0.2, poser: (v) => v.poserAllure(3, 0.24) },
+  ], [0.08, 1.05, 0]),
   famille(d) {
     // Une cocarde de champion
     const l: THREE.BufferGeometry[] = [];

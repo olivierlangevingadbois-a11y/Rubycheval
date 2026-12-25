@@ -57,7 +57,7 @@ const visiter = (id, rang, animaux) => async () => {
     };
     t.allure = 2;
     const pris = tresors.liste.map((x) => { t.aller(x.x, x.z); return jouer(() => x.pris === 1); });
-    const vus = animaux.betes.map((b) => { t.aller(b.x, b.z); jouer(() => !t.cible); return jouer(() => b.etat !== 'libre' || b.repos > 0, 20); });
+    const vus = animaux.betes.map((b) => [1, 2, 3].some(() => { t.aller(b.x, b.z); jouer(() => !t.cible); return jouer(() => b.etat !== 'libre' || b.repos > 0, 8); })); // s'il s'est éloigné, on y retourne
     const { etang } = t.terrain;
     t.aller(...(etang ? [etang.x, etang.z] : [2, 32]));
     jouer(() => !t.cible);
@@ -245,6 +245,76 @@ const essais = {
     for (let k = 0; k < 30 && (await p.evaluate(() => jeu.soins.a?.geste && jeu.soins.a.geste.n < 5)); k++) await p.mouse.click(...(await meche(1 + (k % 5))));
     verif('cinq tresses, et elles sont gardées', (await plus(p, 2)) && (await cheval(p)).accessoires.includes('tresses'), (await cheval(p)).accessoires.join());
   },
+  async poulain() {
+    const c = await nouveau();
+    await c.addInitScript(() => localStorage.rubycheval ??= '{"version":1,"actif":"cheval-2","chevaux":[{"id":"cheval-1","nom":"Lune","amitie":20},{"id":"cheval-2","nom":"Biscuit","silhouette":"poney","robe":"pie","amitie":9,"accessoires":["corne","selle"]}]}');
+    let p = await ouvrir(c, 'lieu=stalle&envie=carotte');
+    await lieu(p, 'stalle');
+    await p.waitForSelector('#bulle.visible');
+    verif('pas de surprise avant 30 points', !(await p.locator('#dodo[data-cadeau]').count()));
+    await prendre(p, 'Carotte');
+    verif("à 30 points d'amitié, une surprise s'annonce", await dit(p, 'Une surprise arrive bientôt'));
+    verif('le bouton du dodo brille', (await p.locator('#dodo[data-cadeau]').count()) === 1);
+    await clic(p, '#dodo');
+    await p.waitForSelector('#soleil.visible', { timeout: 30000 });
+    await clic(p, '#soleil');
+    verif('au matin, un bébé est né', (await dit(p, 'Un bébé poulain est né')) && (await p.evaluate(() => jeu.petit.groupe.visible && jeu.petit.cheval.anatomie.hauteur < jeu.cheval().anatomie.hauteur * 0.75)));
+    verif("c'est tout de suite sauvegardé", (await sauve(p)).poulain?.maman === 'cheval-2' && !(await p.locator('#dodo[data-cadeau]').count()));
+    // On quitte le jeu avant de le nommer : au retour, il attend toujours son nom
+    await p.close();
+    p = await ouvrir(c, 'lieu=stalle');
+    verif('Ruby choisit ses couleurs et son nom', (await lieu(p, 'pre')) && (await dit(p, 'la couleur du bébé')) && (await p.evaluate(() => jeu.ami.id)) === 'poulain');
+    verif('pas de choix entre poney et cheval', (await p.locator('#themes button').count()) === 4 && !(await p.locator('#precedent').isVisible()));
+    await clic(p, '#choix button:nth-child(5)', '#suivant', '#choix button:nth-child(5)', '#suivant', '#suivant');
+    verif('il lui faut un nom', !(await p.locator('#suivant').isVisible()));
+    await clic(p, '#choix button:nth-child(5)', '#suivant');
+    await lieu(p, 'stalle');
+    let x = await sauve(p);
+    verif('le bébé est prêt, et sa maman reste la même', x.poulain.nom === 'Flocon' && x.poulain.robe === 'palomino' && x.poulain.criniere === 'rose' && x.actif === 'cheval-2' && x.chevaux.length === 2 && x.chevaux[1].robe === 'pie' && (await p.locator('#plaque').textContent()) === 'Biscuitet Flocon', JSON.stringify(x.poulain));
+    verif('on apprend un mot', await dit(p, 'un poulain'));
+    await attendre(p, () => jeu.petit.vie.vitesse === 0);
+    await p.mouse.click(...(await point(p, () => { const { cheval: c } = jeu.petit; return c.os.tete.getWorldPosition(c.groupe.position.clone()); })));
+    verif('on lui fait un câlin', (await dit(p, 'Un câlin pour le bébé')) && (await attendre(p, () => JSON.parse(localStorage.rubycheval).autocollants.includes('poulain-calin'))));
+    const place = () => p.evaluate(() => jeu.petit.groupe.position.z);
+    await prendre(p, 'Brosse');
+    verif('il recule pendant le brossage', (await attendre(p, () => jeu.petit.groupe.position.z < -1.4)), String(await place()));
+    await clic(p, '#look');
+    await lieu(p, 'pre');
+    await clic(p, '#themes button:last-child');
+    verif('on peut changer ses couleurs plus tard', (await p.evaluate(() => jeu.ami.id)) === 'poulain' && (await p.locator('#themes button').count()) === 5);
+    await clic(p, '#choix button:nth-child(3)', '#themes button:first-child');
+    x = await sauve(p);
+    verif('et revenir à sa maman', x.poulain.robe === 'noir' && x.chevaux[1].robe === 'pie' && (await p.evaluate(() => jeu.ami.id)) === 'cheval-2');
+    await clic(p, '#themes button:last-child', '#maison');
+    verif('la maison ramène chez la maman', (await lieu(p, 'stalle')) && (await p.evaluate(() => jeu.ami.id === 'cheval-2' && jeu.petit.groupe.visible)));
+    await clic(p, '#balade');
+    await p.locator('#chemins button').nth(0).click();
+    await lieu(p, 'balade');
+    const r = await p.evaluate(() => {
+      const { trajet: t } = balade, dit = new Set(), s = jeu.petit.suiveur;
+      let loin = 0, air = 0;
+      const jouer = (fin, max = 40) => { for (let k = 0; k < max && !fin(); k += 0.033) { balade.avancer(0.033); loin = Math.max(loin, Math.hypot(s.x - t.x, s.z - t.z)); air = Math.max(air, jeu.petit.groupe.position.y - t.terrain.hauteur(s.x, s.z)); dit.add(document.querySelector('#legende').textContent.replaceAll('\u00a0', ' ')); } };
+      t.allure = 2;
+      for (const i of [30, 80, 130, 175]) { t.aller(...t.terrain.chemin[i % t.terrain.chemin.length]); jouer(() => !t.cible); }
+      jouer(() => false, 12);
+      return { loin, air, dit: [...dit], pres: Math.hypot(s.x - t.x, s.z - t.z) };
+    });
+    verif('en balade, il suit sa maman et saute comme elle', r.loin < 5 && r.pres < 3 && r.air > 0.4 && ['vient avec nous', 'saute comme sa maman'].every((m) => r.dit.some((y) => y.includes(m))), JSON.stringify(r));
+    await clic(p, '#maison');
+    await lieu(p, 'stalle');
+    verif('un autocollant de plus au retour', await attendre(p, () => JSON.parse(localStorage.rubycheval).autocollants.includes('poulain-balade')));
+    await clic(p, '#maison');
+    await lieu(p, 'cour');
+    verif('dans la cour, il attend devant le box de sa maman', (await p.locator('#boxes .bebe').textContent()) === 'Flocon');
+    await clic(p, '#boxes button:nth-child(1)');
+    await lieu(p, 'stalle');
+    verif("il n'est pas chez l'autre cheval", await p.evaluate(() => jeu.ami.id === 'cheval-1' && !jeu.petit));
+    await clic(p, '#maison');
+    await lieu(p, 'cour');
+    const b = await p.locator('#boxes .bebe').boundingBox();
+    await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    verif('le toucher mène chez sa maman', (await lieu(p, 'stalle')) && (await p.evaluate(() => jeu.ami.id === 'cheval-2' && !!jeu.petit)));
+  },
   async dodo() {
     const p = await ouvrir(await nouveau(), 'nom=Lune&porte=selle,lunettes');
     await lieu(p, 'stalle');
@@ -315,7 +385,7 @@ const essais = {
       };
       const pris = tresors.liste.map((x) => { t.aller(x.x, x.z); return jouer(() => x.pris === 1); });
       const arc = document.querySelector('#legende').textContent;
-      const vus = animaux.betes.map((b) => { t.aller(b.x, b.z); jouer(() => !t.cible); return jouer(() => b.etat !== 'libre' || b.repos > 0, 20); });
+      const vus = animaux.betes.map((b) => [1, 2, 3].some(() => { t.aller(b.x, b.z); jouer(() => !t.cible); return jouer(() => b.etat !== 'libre' || b.repos > 0, 8); })); // s'il s'est éloigné, on y retourne
       t.aller(13, 9);
       jouer(() => !t.cible);
       const mouille = g.position.y < -0.2;

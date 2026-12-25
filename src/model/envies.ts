@@ -18,6 +18,8 @@ export class Envies {
   private reste = ENVIES_PAR_PARTIE;
   private vues: Envie[] = [];
   private sommeil = false;
+  /** Il vient d'être lavé : pas besoin de la brosse avant quelques envies. */
+  private propre = 0;
 
   constructor(private hasard: () => number = Math.random) {}
 
@@ -41,7 +43,8 @@ export class Envies {
     const recentes = this.vues.slice(-3);
     // Jamais deux repas de suite
     const repas = REPAS.includes(recentes[recentes.length - 1]);
-    const possibles = AU_HASARD.filter((s) => !recentes.includes(s) && !sauf.includes(s) && !(repas && REPAS.includes(s)));
+    const lave = this.propre-- > 0;
+    const possibles = AU_HASARD.filter((s) => !recentes.includes(s) && !(lave && s === 'brosse') && !sauf.includes(s) && !(repas && REPAS.includes(s)));
     this.actuelle = possibles[Math.floor(this.hasard() * possibles.length)];
     this.vues.push(this.actuelle);
     this.reste--;
@@ -74,6 +77,7 @@ export class Envies {
     const e = this.actuelle;
     // Déjà fait : il ne le redemandera pas (un cheval lavé n'a plus besoin d'être brossé)
     this.prevues = this.prevues.filter((p) => p !== soin && !(soin === 'laver' && p === 'brosse'));
+    if (soin === 'laver') this.propre = 3;
     if (!e || !(e === soin || (REPAS.includes(e) && REPAS.includes(soin)))) return false;
     this.actuelle = null;
     return true;

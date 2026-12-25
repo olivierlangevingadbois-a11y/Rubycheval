@@ -16,6 +16,11 @@ export interface ChevalSauve extends Apparence {
   amitie: number;
 }
 
+/** Le bébé, toujours avec sa maman (l'identifiant d'un cheval). */
+export interface Poulain extends ChevalSauve {
+  maman: string;
+}
+
 /** Réglages des parents : volumes de 0 à 1. */
 export interface Reglages {
   voix: number;
@@ -30,6 +35,7 @@ export interface Partie {
   /** Les autocollants déjà gagnés. */
   autocollants: string[];
   reglages: Reglages;
+  poulain?: Poulain;
 }
 
 export const nouvellePartie = (): Partie => ({
@@ -61,6 +67,11 @@ function lireCheval(x: unknown): ChevalSauve | null {
   };
 }
 
+function lirePoulain(x: unknown, chevaux: ChevalSauve[]): Poulain | undefined {
+  const c = lireCheval(x), maman = (x as Partial<Poulain> | null)?.maman;
+  return c ? { ...c, id: 'poulain', silhouette: 'poulain', accessoires: [], maman: (chevaux.find((m) => m.id === maman) ?? chevaux[0]).id } : undefined;
+}
+
 export function lirePartie(texte: string | null): Partie {
   try {
     const p = JSON.parse(texte ?? '') as Partial<Partie>;
@@ -73,6 +84,7 @@ export function lirePartie(texte: string | null): Partie {
       chevaux,
       actif: chevaux.some((c) => c.id === p.actif) ? p.actif! : chevaux[0].id,
       autocollants: [...new Set(mots(p.autocollants))],
+      poulain: lirePoulain(p.poulain, chevaux),
       reglages: { voix: volume(p.reglages?.voix), bruits: volume(p.reglages?.bruits) },
     };
   } catch {

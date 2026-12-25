@@ -190,6 +190,19 @@ Le jeu les utilise déjà, sauf bal-01.
 | bal-30 | Bonjour, monsieur le bonhomme de neige ! |
 | bal-31 | Prends soin de tes chevaux, et ce chemin va s'ouvrir ! |
 
+### Le poulain
+
+| Code | Phrase |
+|---|---|
+| pou-01 | Une surprise arrive bientôt ! Mets ton cheval au dodo. |
+| pou-02 | Oh ! Un bébé poulain est né ! |
+| pou-03 | Choisis la couleur du bébé. |
+| pou-04 | Comment va-t-on appeler le bébé ? |
+| pou-05 | Bienvenue, petit poulain ! |
+| pou-06 | Un câlin pour le bébé ! |
+| pou-07 | Regarde, ton poulain vient avec nous ! |
+| pou-08 | Il saute comme sa maman ! |
+
 ### Autres soins
 
 Le jeu les utilise toutes, avec env-06, 07 et 08 du lot 1.
@@ -225,6 +238,8 @@ Le jeu les utilise toutes, avec env-06, 07 et 08 du lot 1.
 
 ### Le savais-tu ?
 
+Pour l'instant, le jeu utilise sav-02, après la naissance du poulain.
+
 | Code | Phrase |
 |---|---|
 | sav-01 | Le savais-tu ? Les chevaux peuvent dormir debout ! |
@@ -238,7 +253,7 @@ Le jeu les utilise toutes, avec env-06, 07 et 08 du lot 1.
 
 ---
 
-**Total : 70 phrases au lot 1 et 60 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+**Total : 70 phrases au lot 1 et 68 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
 environ 15 à 20 minutes par lot, pauses comprises.
 
 **Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval

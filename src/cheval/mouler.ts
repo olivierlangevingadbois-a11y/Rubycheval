@@ -1,7 +1,7 @@
 // Modelage des chevaux. Exécuté à la fabrication du jeu (scripts/modeler.mjs), pas sur
 // la tablette : le résultat est rangé dans de petits fichiers binaires.
 
-import type { Silhouette } from '../data/robes';
+import type { Corps } from '../data/robes';
 import { anatomie } from './anatomie';
 import { ajouter, distance, fondre, mailler, type Champ, type Maillage, type Piece, type V3 } from './forme';
 
@@ -60,7 +60,7 @@ function ranger(m: Maillage, tout: Champ, attache: (p: V3) => [number, number][]
 }
 
 /** `gros` : agrandit les mailles, pour les chevaux qu'on voit de loin. */
-export function mouler(s: Silhouette, gros = 1): Uint8Array {
+export function mouler(s: Corps, gros = 1): Uint8Array {
   const a = anatomie(s);
   const crins = fondre(a.crins);
   const tout: Champ = (x, y, z) => Math.min(a.champ(x, y, z), crins(x, y, z));

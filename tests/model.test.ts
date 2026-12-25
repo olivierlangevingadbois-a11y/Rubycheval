@@ -62,11 +62,13 @@ describe('envies', () => {
     expect(AU_HASARD).toContain(f.suivante());
   });
   it('un cheval déjà lavé ne demande plus la brosse, et un cheval tressé ne demande pas le peigne', () => {
-    const e = new Envies();
-    e.apresBalade();
-    e.donner('laver');
-    e.donner(e.suivante()!);
-    expect(e.suivante()).not.toBe('brosse');
+    for (let g = 0; g < 200; g++) {
+      const e = new Envies(() => (g % 100) / 100);
+      e.apresBalade();
+      e.donner('laver');
+      e.donner(e.suivante()!);
+      expect(e.suivante()).not.toBe('brosse');
+    }
     for (let g = 0; g < 200; g++) expect(new Envies(() => (g % 100) / 100).suivante(['coiffer'])).not.toBe('coiffer');
   });
 });
@@ -174,7 +176,7 @@ describe('album', () => {
   it('a un autocollant pour chaque sorte d’accessoire, sans doublon', () => {
     const ids: string[] = AUTOCOLLANTS.map((a) => a.id);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toHaveLength(PAGE + 12); // trente, puis trois rangées de quatre
+    expect(ids).toHaveLength(PAGE + 15); // la deuxième page a trois rangées de six, dont trois places pour plus tard
     for (const l of LIEUX) if (l.id !== 'pre') expect(ids.slice(PAGE)).toContain(l.id);
     for (const { place } of ACCESSOIRES) if (place !== 'tresses' && place !== 'licol') expect(ids).toContain(place);
     expect(lirePartie(JSON.stringify({ ...nouvellePartie(), autocollants: ['pomme', 'pomme', 4] })).autocollants).toEqual(['pomme']);

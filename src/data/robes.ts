@@ -2,7 +2,10 @@
 
 import type { CodePhrase } from './phrases';
 
+/** Ce que Ruby peut choisir. */
 export type Silhouette = 'cheval' | 'poney';
+/** Toutes les formes de corps : le poulain vient tout seul, on ne le choisit pas. */
+export type Corps = Silhouette | 'poulain';
 export type Motif = 'pie' | 'appaloosa' | 'pommele';
 
 export interface Robe {
@@ -60,13 +63,15 @@ export function basculerMarque(marques: string[], id: string): string[] {
 }
 
 export interface Apparence {
-  silhouette: Silhouette;
+  silhouette: Corps;
   robe: string;
   criniere: string;
   marques: string[];
   accessoires: string[];
   /** Couleur des accessoires. */
   teinte: string;
+  /** Le bébé d'un poney est plus petit que celui d'un grand cheval. */
+  taille?: number;
 }
 
 export const robe = (id: string) => ROBES.find((r) => r.id === id) ?? ROBES[0];
