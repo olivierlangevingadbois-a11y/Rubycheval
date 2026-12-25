@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './ui/style.css';
-import { activerSon, ebrouement, hennissement, note, reussite } from './audio/bruitages';
+import { activerSon, berceuse, ebrouement, hennissement, note, oiseau, plop, reussite } from './audio/bruitages';
 import { auHasard, dire } from './audio/voix';
 import { Balade } from './balade/balade';
 import { chargerBetes } from './balade/charger';
@@ -10,6 +10,7 @@ import { photographierAccessoire } from './cheval/accessoires';
 import { anatomie } from './cheval/anatomie';
 import { chargerMoules, construireCheval, type Cheval } from './cheval/construire';
 import { accessoire, type IdAccessoire } from './data/accessoires';
+import type { CodePhrase } from './data/phrases';
 import { robe, ROBES, type Apparence, type Silhouette } from './data/robes';
 import { niveau, POINTS } from './model/amitie';
 import { Envies, ENVIES, type Envie, type Soin } from './model/envies';
@@ -17,14 +18,16 @@ import { charger, sauver } from './model/sauvegarde';
 import { Particules } from './monde/particules';
 import { construirePre, type Decor } from './monde/pre';
 import { construireSellerie } from './monde/sellerie';
-import { construireStalle } from './monde/stalle';
+import { construireStalle, type Stalle } from './monde/stalle';
 import { NIVEAUX, Qualite } from './qualite';
 import { photographierObjets, type NomObjet } from './soins/objets';
+import { Crottins, GESTES } from './soins/gestes';
 import { Soins } from './soins/soins';
 import { creerStudio } from './studio';
 import { installerAllures, montrerFers, montrerMain } from './ui/balade';
 import { Panneau } from './ui/panneau';
-import { battreCoeur, installerOutils, montrerAmitie, montrerEnvie } from './ui/stalle';
+import { installerParents } from './ui/parents';
+import { battreCoeur, installerOutils, montrerAmitie, montrerEnvie, trouverOutil } from './ui/stalle';
 import { themesLook, themesSellerie, type Changement, type Portraits } from './ui/themes';
 import { Vue } from './vue';
 
@@ -51,8 +54,9 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 const vue = new Vue(camera);
 type Lieu = 'pre' | 'stalle' | 'sellerie' | 'balade';
+const stalle: Stalle = construireStalle(scene);
 /** Le pré de la balade s'ajoute au démarrage, une fois les animaux chargés. */
-const decors = { pre: construirePre(scene), stalle: construireStalle(scene), sellerie: construireSellerie(scene) } as Record<Lieu, Decor>;
+const decors = { pre: construirePre(scene), stalle, sellerie: construireSellerie(scene) } as Partial<Record<Lieu, Decor>> as Record<Lieu, Decor>;
 let balade: Balade;
 let lieu: Lieu = 'pre';
 const particules = new Particules(scene);
@@ -68,7 +72,8 @@ function installerCheval() {
   cheval = construireCheval(ami);
   vie = new Animateur(cheval);
   scene.add(cheval.groupe);
-  if (envies.actuelle === 'brosse') cheval.salir(1);
+  if (envies.actuelle === 'brosse' || envies.actuelle === 'laver') cheval.salir(1);
+  vie.gene = envies.actuelle === 'sabots';
 }
 const ton = () => (ami.silhouette === 'poney' ? 1.22 : 1);
 
@@ -142,6 +147,7 @@ function montrerLieu(l: Lieu) {
   scene.fog = decors[l].brume;
   scene.background = decors[l].fond;
   $('ui').dataset.lieu = l;
+  $('cadenas').hidden = l !== 'stalle' && $('accueil').classList.contains('parti');
 }
 
 let reglage = NIVEAUX[0];
@@ -156,11 +162,14 @@ function allerA(l: Lieu, ensuite?: () => void) {
   voile.classList.add('ferme');
   setTimeout(() => {
     soins.vider();
+    montrerMain();
     if (lieu === 'balade') balade.sortir();
     if (l === 'balade') allures.photos(photographierAllures());
     montrerLieu(l);
     taille();
-    Object.assign(vue, { angle: options.has('angle') ? Number(options.get('angle')) : l === 'stalle' ? 0.82 : 0.95, haut: 0.17, vitesse: 0, pres: 0, presVoulu: 0, cible: null });
+    Object.assign(vue, { angle: options.has('angle') ? Number(options.get('angle')) : l === 'stalle' ? 0.82 : 0.95, haut: 0.17, vitesse: 0, pres: 0, presVoulu: 0, bas: 0, basVoulu: 0, cible: null, hautVoulu: null });
+    if (!options.has('zoom')) vue.zoomVoulu = 1;
+    cadrer(null);
     voile.classList.remove('ferme');
     ensuite?.();
   }, 300);
@@ -179,44 +188,78 @@ let attente = 2.6;
 let photosObjets = {} as Record<NomObjet, string>;
 let allumer: (o: NomObjet | null) => void = () => {};
 
-const DEBUT = { carotte: 'soi-01', pomme: 'soi-02', foin: 'soi-03', eau: 'soi-04', brosse: 'soi-05', calin: 'soi-07' } as const;
-const DEMANDE = { carotte: 'env-01', pomme: 'env-01', foin: 'env-01', eau: 'env-02', brosse: 'env-03', calin: 'env-04', balade: 'env-05' } as const;
+/** Dit au début du soin, quand le cheval le demande, et à la fin. */
+const DEBUT = { carotte: 'soi-01', pomme: 'soi-02', foin: 'soi-03', eau: 'soi-04', brosse: 'soi-05', laver: 'soi-09', sabots: 'soi-11', stalle: 'soi-13', coiffer: 'soi-20', calin: 'soi-07', dodo: 'soi-16' } as const;
+const DEMANDE = { carotte: 'env-01', pomme: 'env-01', foin: 'env-01', eau: 'env-02', brosse: 'env-03', laver: 'env-06', sabots: 'env-08', stalle: 'soi-13', coiffer: 'soi-19', calin: 'env-04', balade: 'env-05', dodo: 'env-07' } as const;
+const FIN: Partial<Record<Soin, CodePhrase>> = { brosse: 'soi-06', laver: 'soi-06', sabots: 'soi-12', stalle: 'soi-14', coiffer: 'soi-15' };
 const BRAVOS = ['soi-08', 'bra-01', 'bra-02', 'bra-03', 'bra-04', 'bra-05'] as const;
+
+/** L'amitié monte. Dit si on a passé un palier. */
+function gagner(points: number) {
+  const avant = niveau(ami.amitie);
+  ami.amitie += points;
+  sauver(partie);
+  montrerAmitie(ami.amitie);
+  return niveau(ami.amitie) > avant;
+}
 
 function fini(soin: Soin, point: THREE.Vector3) {
   const voulu = envies.donner(soin);
-  const avant = niveau(ami.amitie);
-  ami.amitie += voulu ? POINTS.envie : POINTS.soin;
-  sauver(partie);
-  montrerAmitie(ami.amitie);
+  if (soin === 'coiffer' && !ami.accessoires.includes('tresses')) {
+    ami.accessoires.push('tresses');
+    cheval.equiper(ami);
+  }
+  const plusAmis = gagner(voulu ? POINTS.envie : POINTS.soin);
   battreCoeur();
   particules.lancer('coeur', point, voulu ? 12 : 5);
 
-  const plusAmis = niveau(ami.amitie) > avant;
-  if (voulu || plusAmis) {
+  if (voulu || plusAmis || FIN[soin]) {
     vie.reagir('joie');
     reussite(plusAmis);
   }
   if (plusAmis) {
     particules.lancer('etoile', new THREE.Vector3(0, cheval.anatomie.hauteur, 0.6), 18);
     dire('bra-07');
-  } else if (voulu) dire(envies.comble ? 'bra-06' : soin === 'brosse' ? 'soi-06' : auHasard(BRAVOS));
-  else if (soin === 'brosse') dire('soi-06');
+  } else if (FIN[soin]) dire(FIN[soin]);
+  else if (voulu) dire(envies.comble ? 'bra-06' : auHasard(BRAVOS));
   if (voulu) {
+    vie.gene = false;
     montrerEnvie(null, photosObjets);
     attente = 6;
   }
 }
 
+/** Où placer la caméra pour bien voir chaque travail. */
+const CADRES: Partial<Record<NomObjet, { cible?: number; hautVoulu?: number; presVoulu?: number; basVoulu?: number; zoomVoulu?: number }>> = {
+  laver: { cible: 1.15, basVoulu: 0.35, zoomVoulu: 1.02 },
+  sabots: { cible: 1.4, hautVoulu: 0.24, basVoulu: 1, zoomVoulu: 0.66 },
+  stalle: { cible: 0.86, hautVoulu: 0.4, basVoulu: 1.2, zoomVoulu: 1.25 },
+  coiffer: { cible: 1.25, hautVoulu: 0.22, presVoulu: 0.45, zoomVoulu: 0.95 },
+};
+function cadrer(outil: NomObjet | null) {
+  const o = outil ?? (crottins.tas.length ? 'stalle' : null); // on garde les crottins bien en vue
+  if (lieu !== 'stalle' || options.has('angle') || options.has('zoom')) return;
+  Object.assign(vue, { cible: null, hautVoulu: o ? null : 0.17, presVoulu: 0, basVoulu: 0, zoomVoulu: 1, vitesse: 0 }, o && CADRES[o]);
+}
+
+const crottins = new Crottins(stalle.groupe);
 const soins = new Soins({
   scene,
   camera,
   particules,
   cheval: () => cheval,
   vie: () => vie,
+  apparence: () => ami,
+  stalle: stalle.groupe,
+  crottins,
   commence: (s) => dire(DEBUT[s]),
   fini,
-  tenu: (o) => allumer(o),
+  tenu(o) {
+    allumer(o);
+    cadrer(o);
+    if (o) trouverOutil(o);
+    $('ui').toggleAttribute('data-outil', !!o && !!GESTES[o]);
+  },
 });
 
 function nouvelleEnvie() {
@@ -225,11 +268,17 @@ function nouvelleEnvie() {
     envies.forcer(forcee);
     options.delete('envie');
   }
-  const e = envies.suivante();
+  const e = envies.suivante(ami.accessoires.includes('tresses') ? ['coiffer'] : []);
   if (!e) return;
   montrerEnvie(e, photosObjets);
   dire(DEMANDE[e]);
-  if (e === 'brosse') {
+  vie.gene = e === 'sabots';
+  if (e === 'stalle') {
+    crottins.salir();
+    cadrer(soins.outil);
+    plop();
+  }
+  if (e === 'brosse' || e === 'laver') {
     // Un nuage de poussière cache l'arrivée des taches
     vie.reagir('ebrouer');
     ebrouement();
@@ -278,10 +327,9 @@ function rentrerDeBalade() {
     const voulu = envies.donner('balade');
     envies.apresBalade();
     montrerEnvie(null, photosObjets);
-    ami.amitie += voulu ? POINTS.envie : POINTS.soin;
-    sauver(partie);
-    montrerAmitie(ami.amitie);
+    gagner(voulu ? POINTS.envie : POINTS.soin);
     battreCoeur();
+    vie.gene = false;
     cheval.salir(0.4);
     attente = 4.5;
     dire('bal-19');
@@ -289,11 +337,7 @@ function rentrerDeBalade() {
 }
 
 function gagnerEnBalade(points: number) {
-  const avant = niveau(ami.amitie);
-  ami.amitie += points;
-  sauver(partie);
-  montrerAmitie(ami.amitie);
-  if (niveau(ami.amitie) === avant) return;
+  if (!gagner(points)) return;
   reussite(true);
   dire('bra-07');
 }
@@ -306,8 +350,66 @@ function guider(dt: number) {
   montrerMain(innerWidth * 0.72, innerHeight * 0.52);
 }
 
+// --- Le dodo ---------------------------------------------------------------------
+/** `u` : à quel point il fait nuit. `t` : secondes depuis le coucher, ou -1 le jour. */
+const nuit = { u: 0, t: -1 };
+
+function coucher() {
+  if (lieu !== 'stalle' || nuit.t >= 0) return;
+  soins.ranger();
+  nuit.t = 0;
+  // Une bonne couverture, et on enlève les lunettes. Au matin, il retrouve sa tenue.
+  const garde = ami.accessoires.filter((x) => !['dos', 'lunettes', 'ailes'].includes(accessoire(x)!.place));
+  cheval.equiper({ ...ami, accessoires: [...garde, 'couverture'] });
+  etinceler([0.35, cheval.anatomie.yCorps + 0.2, 0], 10);
+  const voulu = envies.donner('dodo');
+  gagner(voulu ? POINTS.envie : POINTS.soin);
+  vie.gene = false;
+  montrerEnvie(null, photosObjets);
+  $('ui').dataset.lieu = 'dodo';
+  $('cadenas').hidden = true;
+  vie.dort = true;
+  Object.assign(vue, { cible: 0.8, hautVoulu: 0.14, vitesse: 0 });
+  dire('soi-16');
+  berceuse();
+}
+
+/** Le matin revient quand Ruby touche le soleil : elle peut aussi éteindre la tablette sur « bonne nuit ». */
+function lever() {
+  if (nuit.t < 0) return;
+  nuit.t = -1;
+  vie.dort = false;
+  envies.nouveauJour();
+  attente = 7;
+  $('soleil').classList.remove('visible');
+  $('ui').dataset.lieu = 'stalle';
+  $('cadenas').hidden = false;
+  oiseau();
+  dire('soi-18');
+  setTimeout(() => {
+    cheval.equiper(ami);
+    battreCoeur();
+    vie.reagir('ebrouer');
+    ebrouement();
+    etinceler([0.35, cheval.anatomie.yCorps + 0.2, 0], 10);
+  }, 1100);
+}
+
+function avancerNuit(dt: number) {
+  const but = nuit.t >= 0 ? 1 : 0;
+  if (nuit.u === but && !but) return;
+  nuit.u += Math.max(-dt / 1.6, Math.min(dt / 3, but - nuit.u));
+  stalle.nuit(nuit.u * nuit.u * (3 - 2 * nuit.u));
+  if (!but) return;
+  nuit.t += dt;
+  $('soleil').classList.toggle('visible', nuit.t > 6);
+  cheval.os.tete.getWorldPosition(auDessus).project(camera);
+  $('zzz').style.transform = `translate(${(((auDessus.x + 1) / 2) * innerWidth).toFixed(1)}px, ${(((1 - auDessus.y) / 2) * innerHeight).toFixed(1)}px)`;
+}
+
 const tete = new THREE.Vector3();
 const auDessus = new THREE.Vector3();
+const indice = new THREE.Vector3();
 function placerBulle() {
   const a = cheval.anatomie;
   auDessus.set(0, a.hauteur * 0.98, -0.02).project(camera);
@@ -339,7 +441,15 @@ function zoneTouchee(x: number, y: number) {
 
 function caresser(x: number, y: number) {
   const z = zoneTouchee(x, y);
-  if (!z || soins.occupe) return;
+  if (nuit.t >= 0) return void (z && nuit.t > 3 && dire('soi-17'));
+  if (soins.occupe) return;
+  if (lieu === 'stalle' && crottins.viser(rayon.ray)) {
+    // Toucher un crottin suffit : la pelle arrive toute seule
+    soins.prendre('stalle', x, y);
+    soins.lacher(false);
+    return;
+  }
+  if (!z) return;
   const dansStalle = lieu === 'stalle';
   if (z.nom === 'tete' || z.nom === 'cou' || (z.nom === 'corps' && envies.actuelle === 'calin' && dansStalle)) {
     if (!vie.reagir('calin')) return;
@@ -371,7 +481,7 @@ canvas.addEventListener('pointerdown', (e) => {
     else balade.appuyer(e.clientX, e.clientY);
     return;
   }
-  if (soins.brosseEnMain) soins.bouger(e.clientX, e.clientY);
+  if (soins.outil) soins.bouger(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (doigt?.id !== e.pointerId) return;
@@ -379,13 +489,13 @@ canvas.addEventListener('pointermove', (e) => {
   const dt = Math.max(8, e.timeStamp - doigt.t) / 1000;
   Object.assign(doigt, { x: e.clientX, y: e.clientY, t: e.timeStamp, parcouru: doigt.parcouru + Math.hypot(dx, dy) });
   if (lieu === 'balade') balade.glisser(e.clientX, e.clientY);
-  else if (soins.brosseEnMain) soins.bouger(e.clientX, e.clientY);
+  else if (soins.outil) soins.bouger(e.clientX, e.clientY);
   else if (doigt.parcouru >= 14) vue.tourner(dx, dy, dt);
 });
 const lacher = (e: PointerEvent) => {
   if (doigt?.id !== e.pointerId) return;
   if (lieu === 'balade') balade.lacher();
-  else if (soins.brosseEnMain) soins.lacher(false);
+  else if (soins.outil) soins.lacher(false);
   else if (e.type === 'pointerup' && doigt.parcouru < 14) caresser(e.clientX, e.clientY);
   doigt = null;
 };
@@ -469,7 +579,10 @@ function creer() {
 }
 
 const versStalle = () => {
+  const parents = $('parents') as HTMLDialogElement;
+  if (parents.open) return parents.close();
   if (panneau.guide) return panneau.avancer(-1);
+  if (nuit.t >= 0) return lever();
   if (lieu === 'stalle' || !ami.nom) return;
   note(0);
   if (lieu === 'balade') return rentrerDeBalade();
@@ -490,8 +603,11 @@ $('sellerie').onclick = () => {
   });
 };
 $('balade').onclick = partirEnBalade;
+$('dodo').onclick = coucher;
+$('soleil').onclick = lever;
 $('bulle').onclick = () => {
   if (envies.actuelle === 'balade') partirEnBalade();
+  else if (envies.actuelle === 'dodo') coucher();
   else if (envies.actuelle) dire(DEMANDE[envies.actuelle]);
 };
 
@@ -532,6 +648,8 @@ async function demarrer() {
 
   allumer = installerOutils(photosObjets, soins);
   montrerAmitie(ami.amitie);
+  installerParents(partie);
+  if (options.has('rapide')) Object.assign(window, { jeu: { soins, crottins, vue, envies, ami, nuit, vie: () => vie, cheval: () => cheval } }); // pour scripts/jouer.mjs
 
   const chargement = Math.round(performance.now() - debut);
   let avant = performance.now();
@@ -550,15 +668,19 @@ async function demarrer() {
       cheval.groupe.rotation.y = plateau ? -vue.angle : 0;
       plateau?.rotation.set(0, -vue.angle, 0);
       // On enlève la selle, la couverture ou les ailes le temps du brossage
-      cheval.montrerDos(lieu !== 'stalle' || (soins.objet !== 'brosse' && envies.actuelle !== 'brosse'));
+      cheval.montrerDos(lieu !== 'stalle' || nuit.t >= 0 || ![soins.objet, envies.actuelle].some((x) => x === 'brosse' || x === 'laver'));
       soins.avancer(dt);
       vie.avancer(dt, camera.position);
     }
     particules.avancer(dt);
     decors[lieu].avancer(t / 1000);
     if (lieu === 'stalle' && $('accueil').classList.contains('parti')) {
-      if (!envies.actuelle && !soins.occupe && (attente -= dt) < 0) nouvelleEnvie();
+      avancerNuit(dt);
+      if (nuit.t < 0 && !envies.actuelle && !soins.occupe && (attente -= dt) < 0) nouvelleEnvie();
       placerBulle();
+      const ou = soins.indice(indice)?.project(camera);
+      if (ou) montrerMain(((ou.x + 1) / 2) * innerWidth, ((1 - ou.y) / 2) * innerHeight);
+      else montrerMain();
     }
     rendu.render(scene, camera);
     if (!mesures.hidden) {
@@ -577,6 +699,7 @@ async function demarrer() {
     accueil.disabled = true;
     if (!options.has('zoom')) vue.zoomVoulu = 1;
     accueil.classList.add('parti');
+    $('cadenas').hidden = true;
     // Sans nom, le cheval n'est pas fini de créer : on commence par là, dans le pré
     const nouveau = !ami.nom;
     const ou = nouveau ? 'pre' : ((options.get('lieu') ?? 'stalle') as Lieu);

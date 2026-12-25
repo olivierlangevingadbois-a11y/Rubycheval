@@ -279,8 +279,8 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0 à 4 sont faites. Ruby peut créer son cheval, en prendre soin et partir en
-balade. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
+**État :** les phases 0 à 5 sont faites. Ruby peut créer son cheval, en prendre soin de toutes les
+façons prévues, partir en balade et le mettre au dodo. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
 
 | Phase | Contenu | Taille |
 |---|---|---|
@@ -289,8 +289,8 @@ balade. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balad
 | **2. Premiers soins (MVP)** ✅ | La stalle. Nourrir, abreuver, brosser, câliner. Les envies, l'amitié, la sauvegarde. Les voix du lot 1 si elles sont prêtes. | M |
 | **3. Création et sellerie** ✅ | Création d'un cheval : silhouette, robe, crinière, marques, nom. Les accessoires, dont la corne et les ailes. | M |
 | **4. La balade** ✅ | Le pré fleuri. Le déplacement au toucher, les trois allures, les sauts automatiques. Les objets à ramasser, les animaux. Le retour à l'écurie. | G |
-| **5. L'écurie complète** | La grange avec les stalles. Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
-| **6. Plusieurs chevaux et album** | L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
+| **5. L'écurie complète** ✅ | Le lavage, les sabots, le nettoyage de la stalle, la coiffure, le dodo (nuit puis matin). Le coin des parents. | M |
+| **6. Plusieurs chevaux et album** | La grange avec une stalle par cheval. L'adoption par palier d'amitié, l'album d'autocollants, le mode photo. | M |
 | **7. Extras** (au choix) | Forêt, plage, neige. Poulain. Spectacle. Mini-jeux (compter, couleurs). Thèmes de saison. | à la carte |
 
 **Version « cadeau » minimale : phases 0 à 3.** Ruby a son propre cheval en 3D, elle peut le
@@ -361,6 +361,24 @@ créer, le décorer et en prendre soin.
   portails vers la forêt, la plage et la neige sont dans la phase 7.
 - **La mesure des triangles** : 130 000 à 160 000 en balade à la meilleure qualité, un peu plus que
   les 120 000 visés. Le jeu baisse la qualité tout seul si la tablette ralentit.
+
+### Ce que la phase 5 a précisé
+
+- **La grange passe à la phase 6.** Avec un seul cheval, ce serait une pièce de plus à traverser
+  pour rien. Elle arrivera avec le deuxième cheval.
+- **La barre d'outils a deux pages** : nourrir et prendre soin. Le bouton jaune passe de l'une à
+  l'autre, et la bonne page s'ouvre toute seule quand le cheval demande quelque chose.
+- **L'outil reste en main** jusqu'à la fin du soin, et la caméra se place d'elle-même. Après deux
+  secondes d'hésitation, une main montre où toucher.
+- **Rien ne peut être raté** : n'importe quelle patte cache un caillou, l'éponge devient une douche
+  quand il y a assez de mousse, et chaque coup de peigne fait avancer les tresses.
+- **Les tresses sont un accessoire** : elles restent, se combinent avec les rubans et les fleurs, et
+  s'enlèvent à la sellerie.
+- **Le dodo conclut la partie.** Après six envies comblées, le cheval a sommeil. Il dort tant que
+  Ruby ne touche pas le soleil : on peut donc éteindre la tablette sur « bonne nuit ». Au matin,
+  une nouvelle série d'envies commence.
+- **Le coin des parents** : volume de la voix et des bruits, images par seconde, code de sauvegarde
+  à copier, et remise à zéro. Le nom et le look du cheval se changent déjà dans le jeu.
 
 ## 7. Essayer le jeu sur la tablette
 

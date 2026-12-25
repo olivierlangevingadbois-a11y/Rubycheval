@@ -119,11 +119,15 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 #choix svg { width: 78%; height: 78%; display: block; margin: auto; }
 #choix button[aria-pressed='true'], #themes button[aria-pressed='true'], #outils button[aria-pressed='true'] { border-color: var(--rose); transform: scale(1.1); }
 
-#outils { touch-action: none; gap: 2.6vmin; }
-#outils button { --cote: clamp(68px, 16vmin, 136px); touch-action: none; }
+#outils { touch-action: none; gap: 2.6vmin; pointer-events: none; }
+#outils button { pointer-events: auto; }
+#outils button { --cote: clamp(46px, min(max(68px, 16vmin), 12vw), 136px); touch-action: none; }
+/* L'autre page de la barre */
+#outils .page { border-radius: 30%; border-color: #ffd34d; background-color: #ffd34d; margin-right: 1.4vmin; }
+#outils .page:active { transform: translateY(4px) scale(0.95); }
 
 #ui:not([data-lieu='stalle']) .stalle, #ui:not([data-lieu='pre'], [data-lieu='sellerie']) .atelier, #ui:not([data-lieu='balade']) .balade,
-#ui:is([data-lieu='stalle'], [data-lieu='']) #maison { display: none; }
+#ui:is([data-lieu='stalle'], [data-lieu=''], [data-lieu='dodo']) #maison, #ui:not([data-lieu='dodo']) :is(#soleil, #zzz), [data-lieu='dodo'] #plaque { display: none; }
 .carre { position: fixed; left: max(16px, env(safe-area-inset-left)); top: 16px; }
 .carre.deux { top: calc(var(--cote) + 34px); }
 
@@ -140,10 +144,53 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
   border: 6px solid var(--creme);
   background: var(--creme);
   box-shadow: 0 6px 0 rgb(91 53 36 / 0.32);
-  transition: transform 0.15s;
+  transition: transform 0.15s, opacity 0.25s;
 }
 .rond svg { width: 100%; height: 100%; display: block; }
 .rond:active { transform: translateY(4px) scale(0.95); }
+
+/* Le dodo, et le matin */
+.rond.petit { --taille: clamp(60px, 13.5vmin, 116px); top: calc(45% + clamp(84px, 20vmin, 164px) / 2 + var(--taille) / 2 + 2.4vmin); margin-right: calc((clamp(84px, 20vmin, 164px) - var(--taille)) / 2); }
+#soleil { top: 50%; opacity: 0; pointer-events: none; transition: opacity 0.8s; animation: battre 2.4s ease-in-out infinite; }
+#soleil.visible { opacity: 1; pointer-events: auto; }
+#zzz { position: fixed; left: 0; top: 0; pointer-events: none; color: #e8ecff; font-size: clamp(30px, 8vmin, 70px); text-shadow: 0 3px 0 rgb(20 20 60 / 0.5); }
+#zzz span { position: absolute; opacity: 0; animation: dormir 3.6s ease-out infinite; }
+#zzz span:nth-child(2) { animation-delay: 1.2s; }
+#zzz span:nth-child(3) { animation-delay: 2.4s; }
+@keyframes dormir { 0% { transform: scale(0.4); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(1.5em, -1.9em) scale(1.25) rotate(12deg); opacity: 0; } }
+
+/* Coin des parents */
+#cadenas {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: calc(clamp(68px, 16vmin, 136px) + 48px);
+  width: clamp(40px, 7.5vmin, 60px);
+  aspect-ratio: 1;
+  opacity: 0.6;
+  touch-action: none;
+}
+#cadenas circle { fill: rgb(91 53 36 / 0.45); }
+#cadenas path { fill: none; stroke: var(--creme); stroke-width: 9; }
+#cadenas rect { fill: var(--creme); }
+#cadenas.tenu { opacity: 1; transform: scale(1.35); transition: transform 1.2s linear; }
+#parents { margin: auto; width: min(92vw, 640px); max-height: 94vh; padding: 20px 26px; border: 0; border-radius: 24px; background: var(--creme); color: var(--brun); font-size: 18px; overflow-y: auto; touch-action: pan-y; }
+#parents::backdrop { background: rgb(91 53 36 / 0.55); }
+#parents:not([data-etape='question']) #question, #parents:not([data-etape='reglages']) #reglages { display: none; }
+#parents h2 { font-size: 24px; }
+#parents h3 { font-size: 19px; margin-top: 4px; }
+#parents form, #reglages { display: grid; gap: 14px; }
+#parents label { display: flex; align-items: center; gap: 14px; }
+#parents #addition { display: inline; font-size: 28px; }
+#parents input[type='range'] { flex: 1; min-width: 0; height: 36px; accent-color: var(--rose); }
+#parents input[type='checkbox'] { width: 28px; height: 28px; accent-color: var(--rose); }
+#parents #reponse { width: 4em; font: inherit; font-size: 28px; padding: 4px 10px; text-align: center; border: 3px solid #c08450; border-radius: 12px; background: #fff; color: inherit; }
+#parents textarea { width: 100%; resize: none; font: 14px/1.4 monospace; padding: 8px 10px; border: 2px solid #c08450; border-radius: 12px; background: #fff; color: inherit; word-break: break-all; }
+#parents textarea, #reponse { user-select: text; -webkit-user-select: text; }
+#parents button { min-height: 48px; padding: 6px 20px 8px; border-radius: 14px; background: #ecd9bd; }
+#parents button.oui { background: #3f8f56; color: #fff; }
+#parents button.non { background: none; text-decoration: underline; }
+#parents .rang { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+#info:empty { display: none; }
 
 /* En balade */
 #allures {
@@ -300,6 +347,8 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
   transition: opacity 0.2s, scale 0.35s cubic-bezier(0.3, 1.6, 0.6, 1);
 }
 #bulle.visible { opacity: 1; scale: 1; }
+/* Quand Ruby travaille avec un outil, le reste s'efface */
+[data-outil] #bulle, [data-outil] .stalle .rond { opacity: 0; pointer-events: none; }
 #bulle::before, #bulle::after { content: ''; position: absolute; border-radius: 50%; background: var(--creme); }
 #bulle::before { width: 24%; height: 24%; left: 3%; bottom: -10%; }
 #bulle::after { width: 12%; height: 12%; left: -8%; bottom: -24%; }
@@ -318,5 +367,5 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #accueil:not(:disabled) #jouer, #suivant, #main path, #main circle { animation: none; }
+  #accueil:not(:disabled) #jouer, #suivant, #main path, #main circle, #soleil { animation: none; }
 }

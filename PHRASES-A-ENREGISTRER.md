@@ -182,6 +182,8 @@ Le jeu les utilise déjà, sauf bal-01, 02, 04, 05 et 06, qui serviront avec les
 
 ### Autres soins
 
+Le jeu les utilise toutes, avec env-06, 07 et 08 du lot 1.
+
 | Code | Phrase |
 |---|---|
 | soi-09 | Plein de bulles ! |
@@ -194,6 +196,8 @@ Le jeu les utilise déjà, sauf bal-01, 02, 04, 05 et 06, qui serviront avec les
 | soi-16 | Bonne nuit, mon beau cheval ! |
 | soi-17 | Chut… il dort. |
 | soi-18 | Bonjour ! C'est le matin ! |
+| soi-19 | Ton cheval voudrait une belle coiffure ! |
+| soi-20 | Passe le peigne dans sa crinière. |
 
 ### Récompenses
 
@@ -222,7 +226,7 @@ Le jeu les utilise déjà, sauf bal-01, 02, 04, 05 et 06, qui serviront avec les
 
 ---
 
-**Total : 70 phrases au lot 1 et 46 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+**Total : 70 phrases au lot 1 et 48 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
 environ 15 à 20 minutes par lot, pauses comprises.
 
 **Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval

@@ -2,13 +2,20 @@
 
 let ctx: AudioContext | null = null;
 let sortie: GainNode;
+let volume = 1;
+
+/** Réglage des parents, de 0 à 1. */
+export function reglerBruits(v: number) {
+  volume = v;
+  if (ctx) sortie.gain.value = 0.6 * v;
+}
 
 /** À appeler lors d'un toucher : les tablettes bloquent le son avant. */
 export function activerSon() {
   if (!ctx) {
     ctx = new AudioContext();
     sortie = ctx.createGain();
-    sortie.gain.value = 0.6;
+    sortie.gain.value = 0.6 * volume;
     const limite = ctx.createDynamicsCompressor();
     sortie.connect(limite).connect(ctx.destination);
   }
@@ -251,4 +258,61 @@ export function oiseau() {
   if (!ctx) return;
   const t = ctx.currentTime + 0.01, h = 2300 + Math.random() * 1100, n = 2 + Math.floor(Math.random() * 4);
   for (let i = 0; i < n; i++) goutte(t + i * 0.14, h * (1 + 0.12 * (i % 2)), h * (1.25 - 0.3 * (i % 2)), 0.09, 0.075);
+}
+
+/** La mousse qui gonfle : de toutes petites bulles. */
+export function mousser() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.005;
+  froissement(t, 0.16, 1500 + Math.random() * 600, 0.28, 0.6);
+  for (let i = 0; i < 3; i++) {
+    const h = 700 + Math.random() * 900;
+    goutte(t + 0.02 + i * 0.045, h, h * 1.7, 0.045, 0.14);
+  }
+}
+
+/** L'eau de la douche. */
+export function doucher() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.005;
+  froissement(t, 0.32, 3100 + Math.random() * 900, 0.42, 0.45);
+  goutte(t + Math.random() * 0.1, 900, 1500 + Math.random() * 500, 0.05, 0.07);
+}
+
+/** Le cure-pied qui gratte, puis le caillou qui tombe : « toc, tic tic ». */
+export function gratter() {
+  if (ctx) froissement(ctx.currentTime + 0.005, 0.1, 1900 + Math.random() * 500, 1.6, 1.4);
+}
+export function tinter() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.01;
+  [0, 0.19, 0.3, 0.37].forEach((d, i) => goutte(t + d, 1250 + i * 130, 1000 + i * 130, 0.06, 0.34 / (1 + i * 0.7)));
+}
+
+/** « Plop ! » */
+export function plop() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.005;
+  goutte(t, 520, 150, 0.12, 0.5);
+  froissement(t, 0.06, 600, 0.3);
+}
+
+/** De la paille qu'on étale. */
+export function froisserPaille() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.005;
+  for (let i = 0; i < 6; i++) froissement(t + i * 0.13, 0.2, 3300 + Math.random() * 1500, 0.3, 0.6);
+}
+
+/** « Au clair de la lune », tout doucement, comme une boîte à musique. */
+export function berceuse() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.3, temps = 0.46;
+  let d = 0;
+  for (const [n, l] of [[0, 1], [0, 1], [0, 1], [2, 1], [4, 2], [2, 2], [0, 1], [4, 1], [2, 1], [2, 1], [0, 4]]) {
+    const f = 523.25 * 2 ** (n / 12);
+    goutte(t + d * temps, f, f, 0.5 + 0.3 * l, 0.15);
+    goutte(t + d * temps, f * 2, f * 2, 0.4, 0.045);
+    d += l;
+  }
 }

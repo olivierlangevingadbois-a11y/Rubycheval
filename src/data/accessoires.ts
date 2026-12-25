@@ -3,7 +3,7 @@
 import type { CodePhrase } from './phrases';
 
 /** Deux accessoires de la même place se remplacent ; les autres se combinent. */
-export type Place = 'corne' | 'ailes' | 'chapeau' | 'lunettes' | 'licol' | 'crins' | 'dos';
+export type Place = 'corne' | 'ailes' | 'chapeau' | 'lunettes' | 'licol' | 'crins' | 'tresses' | 'dos';
 /** Les rayons de la sellerie. */
 export type Rayon = 'magie' | 'tete' | 'crins' | 'dos';
 
@@ -26,6 +26,7 @@ export const ACCESSOIRES = [
   { id: 'licol', nom: 'Licol', place: 'licol', rayon: 'tete', voix: 'sel-03', teinte: true },
   { id: 'rubans', nom: 'Rubans', place: 'crins', rayon: 'crins', voix: 'sel-07', teinte: true },
   { id: 'fleurs', nom: 'Fleurs', place: 'crins', rayon: 'crins', voix: 'sel-03' },
+  { id: 'tresses', nom: 'Tresses', place: 'tresses', rayon: 'crins', voix: 'soi-15', teinte: true },
   { id: 'selle', nom: 'Selle', place: 'dos', rayon: 'dos', voix: 'sel-06', teinte: true },
   { id: 'tapis', nom: 'Tapis arc-en-ciel', place: 'dos', rayon: 'dos', voix: 'sel-03' },
   { id: 'couverture', nom: 'Couverture étoilée', place: 'dos', rayon: 'dos', voix: 'sel-03', teinte: true },

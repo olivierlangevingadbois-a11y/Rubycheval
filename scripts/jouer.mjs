@@ -18,11 +18,133 @@ const nouveau = () => n.newContext({ viewport: { width: 560, height: 350 } });
 const amitie = (p) => p.evaluate(() => JSON.parse(localStorage.rubycheval ?? '{"chevaux":[{"amitie":0}]}').chevaux[0].amitie);
 const attendre = (p, f, arg) => p.waitForFunction(f, arg, { timeout: 30000, polling: 100 }).then(() => true, () => false);
 const plus = (p, v) => attendre(p, (v) => JSON.parse(localStorage.rubycheval ?? '{"chevaux":[{"amitie":0}]}').chevaux[0].amitie >= v, v);
-const bouton = async (p, k) => { const b = await p.locator('#outils button').nth(k).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+const bouton = async (p, k) => { const b = await p.locator('#outils .outil').nth(k).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const clic = (p, ...liste) => p.evaluate((l) => l.forEach((x) => document.querySelector(x).click()), liste);
 const cheval = (p) => p.evaluate(() => JSON.parse(localStorage.rubycheval).chevaux[0]);
 const lieu = (p, l) => attendre(p, (l) => document.querySelector('#ui').dataset.lieu === l && !document.querySelector('#voile').classList.contains('ferme'), l);
+/** Position à l'écran d'un point du monde calculé dans la page. */
+const point = (p, f, arg) => p.evaluate(([f, arg]) => {
+  const v = new Function('arg', 'return (' + f + ')(arg)')(arg).project(jeu.vue.camera);
+  return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+}, [f.toString(), arg]);
+const prendre = async (p, nom) => {
+  if (!(await p.locator(`#outils [aria-label="${nom}"]`).isVisible())) await clic(p, '#outils .page');
+  const b = await p.locator(`#outils [aria-label="${nom}"]`).boundingBox();
+  await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+  await p.waitForTimeout(1600); // la caméra se place
+};
+const libre = (p) => attendre(p, () => !jeu.soins.occupe);
+const dit = (p, texte) => attendre(p, (t) => document.querySelector('#legende').textContent.replaceAll('\u00a0', ' ').includes(t), texte);
 const essais = {
+  async laver() {
+    const p = await ouvrir(await nouveau(), 'nom=Lune&envie=laver&porte=selle');
+    await p.waitForSelector('#bulle.visible');
+    verif('la barre montre d\'elle-même les outils de soin', await p.locator('#outils [aria-label="Éponge"]').isVisible());
+    await prendre(p, 'Éponge');
+    const frotter = async (fin) => {
+      for (let k = 0; k < 5 && !(await p.evaluate(fin)); k++)
+        for (const y of [0.2, 0.08, -0.04, -0.16]) {
+          const [a, b] = [await point(p, (y) => jeu.cheval().os.corps.position.clone().add({ x: 0.25, y, z: 0.45 }), y), await point(p, (y) => jeu.cheval().os.corps.position.clone().add({ x: 0.25, y, z: -0.5 }), y)];
+          await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(...b, { steps: 9 }); await p.mouse.up();
+        }
+      return p.evaluate(fin);
+    };
+    verif("l'éponge fait de la mousse, puis devient une douche", await frotter(() => !!jeu.soins.a?.geste?.douche));
+    await frotter(() => !!jeu.soins.a?.geste?.bout || !jeu.soins.a?.geste);
+    verif('une fois rincé, il est propre et content', (await plus(p, 3)) && (await p.evaluate(() => jeu.cheval().salete())) === 0, await amitie(p));
+    verif('la mousse a disparu', (await libre(p)) && (await p.evaluate(() => !jeu.cheval().groupe.children.some((o) => o.isInstancedMesh))));
+  },
+  async sabots() {
+    const p = await ouvrir(await nouveau(), 'nom=Lune&envie=sabots&silhouette=poney');
+    await p.waitForSelector('#bulle.visible');
+    await prendre(p, 'Cure-pied');
+    verif('une main montre la patte', await attendre(p, () => document.querySelector('#main').classList.contains('visible')));
+    const sabot = () => point(p, () => { const o = jeu.cheval().os.sabotArG; return o.localToWorld(o.position.clone().set(0, -0.15, 0.03)); });
+    await p.mouse.click(...(await sabot()));
+    verif('toucher une patte la soulève', await attendre(p, () => jeu.vie().patteLevee && jeu.vie().patte === 'ArG'));
+    for (let i = 0; i < 5; i++) await p.mouse.click(...(await sabot()));
+    verif('le caillou tombe', (await plus(p, 3)) && (await dit(p, 'le caillou est parti')), await amitie(p));
+    verif('la patte est reposée', (await libre(p)) && (await attendre(p, () => jeu.vie().patteAuSol)));
+  },
+  async stalle() {
+    const p = await ouvrir(await nouveau(), 'nom=Lune');
+    await lieu(p, 'stalle');
+    await prendre(p, 'Pelle');
+    const tas = (i) => point(p, (i) => jeu.crottins.tas[i].o.position.clone(), i);
+    await p.mouse.click(...(await tas(0)));
+    await attendre(p, () => jeu.crottins.tas[0].t === 1);
+    await clic(p, '#sellerie');
+    await lieu(p, 'sellerie');
+    await clic(p, '#maison');
+    await lieu(p, 'stalle');
+    verif('partir au milieu ne perd rien : il en reste deux', (await p.evaluate(() => jeu.crottins.tas.length)) === 2);
+    await p.mouse.click(...(await tas(1)));
+    verif('toucher un crottin suffit, sans prendre la pelle', await attendre(p, () => jeu.soins.outil === 'stalle'));
+    for (const i of [0, 1]) { await p.waitForTimeout(1200); if (await p.evaluate((i) => jeu.crottins.tas[i]?.t < 0, i)) await p.mouse.click(...(await tas(i))); }
+    verif('la stalle est propre, avec de la paille fraîche', (await plus(p, 1)) && (await dit(p, 'De la paille toute propre')) && (await p.evaluate(() => !jeu.crottins.tas.length && !!jeu.crottins.paille)), await amitie(p));
+  },
+  async coiffer() {
+    const c = await nouveau(), p = await ouvrir(c, 'nom=Lune&criniere=rose');
+    await lieu(p, 'stalle');
+    const meche = (k) => point(p, (k) => jeu.soins.a.geste.meches[k].clone(), k);
+    await prendre(p, 'Peigne');
+    await p.mouse.click(...(await meche(2)));
+    await clic(p, '#outils .page');
+    const b = await p.locator('#outils [aria-label="Pomme"]').boundingBox();
+    await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    verif('changer d\'outil au milieu ne garde pas de tresse', (await plus(p, 1)) && !(await cheval(p)).accessoires.includes('tresses'));
+    await prendre(p, 'Peigne');
+    for (let k = 0; k < 30 && (await p.evaluate(() => jeu.soins.a?.geste && jeu.soins.a.geste.n < 5)); k++) await p.mouse.click(...(await meche(1 + (k % 5))));
+    verif('cinq tresses, et elles sont gardées', (await plus(p, 2)) && (await cheval(p)).accessoires.includes('tresses'), (await cheval(p)).accessoires.join());
+  },
+  async dodo() {
+    const p = await ouvrir(await nouveau(), 'nom=Lune&porte=selle,lunettes');
+    await lieu(p, 'stalle');
+    await p.evaluate(() => { while (!jeu.envies.comble) jeu.envies.donner(jeu.envies.suivante()); });
+    verif('quand il est comblé, il a sommeil', (await attendre(p, () => jeu.envies.actuelle === 'dodo')) && (await dit(p, 'fatigué')));
+    await clic(p, '#bulle');
+    verif('la nuit tombe et il dort', await attendre(p, () => jeu.nuit.u === 1 && jeu.vie().dort));
+    await p.mouse.click(...(await point(p, () => jeu.cheval().os.corps.position.clone())));
+    verif('le toucher ne le réveille pas', (await dit(p, 'Chut')) && (await p.evaluate(() => jeu.vie().dort)));
+    verif("l'amitié est déjà gardée, même si on éteint", (await amitie(p)) === 3 && (await cheval(p)).accessoires.join() === 'selle,lunettes', await amitie(p));
+    await p.waitForSelector('#soleil.visible');
+    await p.mouse.click(...(await p.locator('#soleil').boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2])));
+    verif('le matin revient, avec de nouvelles envies', (await attendre(p, () => jeu.nuit.u === 0 && !jeu.vie().dort && document.querySelector('#ui').dataset.lieu === 'stalle')) && (await attendre(p, () => !!jeu.envies.actuelle && jeu.envies.actuelle !== 'dodo')));
+  },
+  async parents() {
+    const c = await nouveau(), p = await ouvrir(c, 'nom=Lune&robe=pie');
+    await lieu(p, 'stalle');
+    const b = await p.locator('#cadenas').boundingBox(), ouvert = () => p.evaluate(() => document.querySelector('#parents').open);
+    await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await p.waitForTimeout(1500);
+    verif("un toucher rapide n'ouvre rien", !(await ouvert()));
+    const entrer = async () => {
+      await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await p.mouse.down(); await p.waitForTimeout(1500); await p.mouse.up();
+      const o = await ouvert();
+      await p.fill('#reponse', '1'); await p.press('#reponse', 'Enter');
+      const refuse = await p.evaluate(() => document.querySelector('#parents').dataset.etape === 'question');
+      await p.fill('#reponse', String(await p.evaluate(() => document.querySelector('#addition').textContent.match(/\d+/g).reduce((s, x) => s + Number(x), 0))));
+      await p.press('#reponse', 'Enter');
+      return o && refuse && p.locator('#reglages').isVisible();
+    };
+    verif('garder le doigt posé, puis la bonne réponse, ouvre les réglages', await entrer());
+    await p.evaluate(() => { const v = document.querySelector('#volume-bruits'); v.value = 40; v.dispatchEvent(new Event('change')); });
+    verif('le volume est sauvegardé', await p.evaluate(() => JSON.parse(localStorage.rubycheval).reglages.bruits === 0.4));
+    const code = await p.inputValue('#code');
+    await p.fill('#code', 'pas un code'); await clic(p, '#restaurer');
+    verif('un mauvais code ne change rien', (await p.locator('#info').textContent()).includes('pas valide') && (await cheval(p)).robe === 'pie');
+    await clic(p, '#effacer');
+    verif('effacer demande une confirmation', (await cheval(p)).nom === 'Lune');
+    await Promise.all([p.waitForNavigation(), clic(p, '#effacer')]);
+    verif('puis tout repart à zéro', (await cheval(p)).amitie === 0 && (await cheval(p)).robe === 'alezan');
+    await p.close();
+    const q = await c.newPage();
+    await q.goto(`${page}?rapide&photos=0&q=3`);
+    await q.waitForSelector('#accueil:not([disabled])');
+    verif("le cadenas est aussi sur l'accueil", await q.locator('#cadenas').isVisible());
+    await q.evaluate((code) => { document.querySelector('#code').value = code; document.querySelector('#restaurer').click(); }, code);
+    verif('le code redonne le cheval', await attendre(q, () => JSON.parse(localStorage.rubycheval).chevaux[0].robe === 'pie'));
+  },
   async balade() {
     const c = await nouveau(), p = await ouvrir(c, 'nom=Lune&envie=balade');
     await p.waitForSelector('#bulle.visible', { timeout: 30000 });
@@ -110,7 +232,7 @@ const essais = {
     }
     await clic(p, '#themes button:nth-child(5)', '#choix button:nth-child(4)');
     const x = await cheval(p);
-    verif('on peut tout essayer, un seul par place', x.accessoires.join() === 'corne,ailes,couronne,lunettes,licol,fleurs,couverture' && x.teinte === 'bleu', x.accessoires.join());
+    verif('on peut tout essayer, un seul par place', x.accessoires.join() === 'corne,ailes,couronne,lunettes,licol,fleurs,tresses,couverture' && x.teinte === 'bleu', x.accessoires.join());
     await p.mouse.move(280, 120); await p.mouse.down(); await p.mouse.move(420, 125, { steps: 4 }); await p.mouse.up();
     await clic(p, '#themes button:nth-child(4)', '#choix button:nth-child(3)');
     verif('toucher un accessoire porté l’enlève', !(await cheval(p)).accessoires.includes('couverture'));
@@ -123,7 +245,7 @@ const essais = {
     const p = await ouvrir(await nouveau(), 'nom=Lune&envie=brosse&porte=selle');
     await p.waitForSelector('#bulle.visible');
     await p.mouse.move(...(await bouton(p, 4))); await p.mouse.down(); await p.mouse.move(215, 170); await p.mouse.up();
-    verif('la brosse reste en main une fois lâchée', (await p.locator('#outils button').nth(4).getAttribute('aria-pressed')) === 'true');
+    verif('la brosse reste en main une fois lâchée', (await p.locator('#outils .outil').nth(4).getAttribute('aria-pressed')) === 'true');
     await p.mouse.move(230, 120); await p.mouse.down();
     for (let k = 0; k < 3 && (await amitie(p)) < 3; k++) for (let y = 110; y < 265; y += 16) { await p.mouse.move(225, y); await p.mouse.move(350, y + 8, { steps: 7 }); }
     await p.mouse.up();

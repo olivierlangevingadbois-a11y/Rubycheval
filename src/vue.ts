@@ -13,6 +13,11 @@ export class Vue {
   /** À quel point on s'approche de la tête, de 0 à 1. */
   pres = 0;
   presVoulu = 0;
+  /** À quel point on regarde vers le sol, de 0 à 1. */
+  bas = 0;
+  basVoulu = 0;
+  /** Hauteur vers laquelle monter tout seul. */
+  hautVoulu: number | null = null;
   /** Angle vers lequel tourner tout seul. Un doigt sur l'écran l'annule. */
   cible: number | null = null;
   private vise = new THREE.Vector3();
@@ -21,7 +26,7 @@ export class Vue {
 
   tourner(dx: number, dy: number, dt: number) {
     const tour = (-dx / Math.min(innerWidth, 1100)) * 4.2;
-    this.cible = null;
+    this.cible = this.hautVoulu = null;
     this.angle += tour;
     this.vitesse = Math.max(-4, Math.min(4, tour / dt));
     this.haut += dy * 0.0016;
@@ -39,6 +44,8 @@ export class Vue {
     }
     this.zoom += (this.zoomVoulu - this.zoom) * (1 - Math.exp(-dt * 2.5));
     this.pres += (this.presVoulu - this.pres) * (1 - Math.exp(-dt * 3));
+    this.bas += (this.basVoulu - this.bas) * (1 - Math.exp(-dt * 3));
+    if (this.hautVoulu !== null) this.haut += (this.hautVoulu - this.haut) * (1 - Math.exp(-dt * 3));
     const [a0, a1] = decor.angles, [h0, h1] = decor.hauteurs;
     this.angle = Math.max(a0, Math.min(a1, this.angle));
     this.haut = Math.max(h0, Math.min(h1, this.haut));
@@ -48,7 +55,7 @@ export class Vue {
   placer(h: number, tete: THREE.Vector3, plateau = false) {
     const angle = plateau ? 0 : this.angle;
     const d = (2.35 + h * 1.72) * this.zoom * (1 - 0.4 * this.pres);
-    this.vise.set(0, h * (this.zoom < 0.6 ? 0.78 : 0.45), 0.12);
+    this.vise.set(0, h * ((this.zoom < 0.6 ? 0.78 : 0.45) - 0.32 * this.bas), 0.12);
     // La tête bouge avec le plateau
     const t = plateau ? tete.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, -this.angle) : tete;
     this.vise.lerp(t, this.pres * 0.8);

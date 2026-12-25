@@ -11,6 +11,10 @@ const fichiers = Object.fromEntries(
 
 let enCours: HTMLAudioElement | null = null;
 let efface = 0;
+let volume = 1;
+
+/** Réglage des parents, de 0 à 1. */
+export const reglerVoix = (v: number) => { volume = v; };
 
 /** Dit une phrase, et l'affiche en grosses lettres. */
 export function dire(code: CodePhrase) {
@@ -24,6 +28,7 @@ export function dire(code: CodePhrase) {
   enCours = null;
   if (!fichiers[code]) return;
   enCours = new Audio(fichiers[code]);
+  enCours.volume = volume;
   enCours.play().catch(() => {});
 }
 

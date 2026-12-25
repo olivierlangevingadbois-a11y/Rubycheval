@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PHRASES } from '../src/data/phrases';
 import { niveau, progres, seuil } from '../src/model/amitie';
-import { Envies, ENVIES_PAR_PARTIE } from '../src/model/envies';
-import { lirePartie, nouvellePartie } from '../src/model/sauvegarde';
+import { AU_HASARD, Envies, ENVIES_PAR_PARTIE } from '../src/model/envies';
+import { coder, decoder, lirePartie, nouvellePartie } from '../src/model/sauvegarde';
 
 describe('envies', () => {
   it("ne se répètent pas, s'arrêtent d'elles-mêmes, et un soin suffit à les combler", () => {
@@ -17,8 +17,8 @@ describe('envies', () => {
         expect(e.suivante()).toBe(x); // l'envie attend, sans changer
         expect(e.donner(x)).toBe(true);
       }
-      expect(e.suivante()).toBeNull();
       expect(e.comble).toBe(true);
+      expect(e.suivante()).toBe('dodo');
     }
   });
   it("n'importe quel repas comble une petite faim, mais pas une soif", () => {
@@ -47,7 +47,20 @@ describe('envies', () => {
     f.donner(f.suivante()!);
     f.donner(f.suivante()!);
     expect(f.comble).toBe(true);
+    // Comblé : il a sommeil une fois, puis ne demande plus rien
+    expect(f.suivante()).toBe('dodo');
+    f.donner('dodo');
     expect(f.suivante()).toBeNull();
+    f.nouveauJour();
+    expect(AU_HASARD).toContain(f.suivante());
+  });
+  it('un cheval déjà lavé ne demande plus la brosse, et un cheval tressé ne demande pas le peigne', () => {
+    const e = new Envies();
+    e.apresBalade();
+    e.donner('laver');
+    e.donner(e.suivante()!);
+    expect(e.suivante()).not.toBe('brosse');
+    for (let g = 0; g < 200; g++) expect(new Envies(() => (g % 100) / 100).suivante(['coiffer'])).not.toBe('coiffer');
   });
 });
 
@@ -70,6 +83,19 @@ describe('sauvegarde', () => {
     const p = nouvellePartie();
     Object.assign(p.chevaux[0], { nom: 'Lune', silhouette: 'poney', robe: 'pie', criniere: 'arc-en-ciel', marques: ['balzanes', 'liste'], accessoires: ['selle', 'ailes'], teinte: 'bleu', amitie: 31 });
     expect(lirePartie(JSON.stringify(p))).toEqual(p);
+  });
+  it('se copie dans un code, et refuse un code abîmé', () => {
+    const p = nouvellePartie();
+    Object.assign(p.chevaux[0], { nom: 'Étoile', accessoires: ['tresses'], amitie: 12 });
+    p.reglages.voix = 0.5;
+    const code = coder(p);
+    expect(decoder(`  ${code.slice(0, 20)}\n${code.slice(20)} `)).toEqual(p);
+    for (const x of ['', 'bonjour', code.slice(0, 40), btoa('{"chevaux":[]}'), btoa('null')]) expect(decoder(x)).toBeNull();
+  });
+  it('des volumes impossibles reviennent au maximum', () => {
+    const p = nouvellePartie();
+    expect(lirePartie(JSON.stringify({ ...p, reglages: { voix: 7, bruits: 'fort' } })).reglages).toEqual({ voix: 1, bruits: 1 });
+    expect(lirePartie(JSON.stringify({ ...p, reglages: { voix: 0, bruits: 0.3 } })).reglages).toEqual({ voix: 0, bruits: 0.3 });
   });
   it('repart sur un cheval valide si elle est vide ou abîmée', () => {
     for (const t of [null, '', '{', 'null', '[]', '{"chevaux":3}', '{"chevaux":[null,5]}']) expect(lirePartie(t)).toEqual(nouvellePartie());

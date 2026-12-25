@@ -10,7 +10,7 @@ import { matiere } from './matiere';
 import { poids } from './mouler';
 import type { Photographe } from '../studio';
 
-type Etoffe = 'teinte' | 'couleurs' | 'corne' | 'verre' | 'coton' | 'arc' | 'etoiles';
+type Etoffe = 'teinte' | 'couleurs' | 'crins' | 'corne' | 'verre' | 'coton' | 'arc' | 'etoiles';
 export interface Morceau {
   forme: THREE.BufferGeometry;
   etoffe: Etoffe;
@@ -350,7 +350,42 @@ function plumes(s: number) {
   return fusion(g).scale(1.32, 1.32, 1.32);
 }
 
-const FABRIQUES: Record<Exclude<IdAccessoire, 'ailes'>, Fabrique> = { corne, bonnet, couronne, lunettes, licol, rubans, fleurs, selle, tapis, couverture };
+/** Une tresse : des mèches qui se croisent, puis une petite touffe. Va vers le bas, à partir de l'origine. */
+function natte(suivant: (p: V3, i: number) => V3, r: number) {
+  const g: THREE.BufferGeometry[] = [];
+  let p = suivant([0, 0, 0], 0);
+  const N = 6;
+  for (let i = 0; i < N; i++) {
+    const s = i % 2 ? 1 : -1, k = r * (1 - 0.055 * i);
+    g.push(boule(k, 7).scale(0.78, 1.32, 0.74).rotateX(0.72 * s).translate(p[0], p[1], p[2] + 0.34 * k * s));
+    p = suivant(p, i + 1);
+  }
+  return { nattes: g, touffe: boule(r * 0.7, 7).scale(0.7, 1.35, 0.8).translate(p[0], p[1] - r * 1.05, p[2]), bout: p };
+}
+
+export const TRESSES = 5;
+/** Cinq tresses de chaque côté du cou, du garrot vers la tête, dans l'ordre où Ruby les fait. */
+const tresses: Fabrique = (a) => {
+  const crins = fondre(a.crins), tout: Champ = (...p) => Math.min(a.champ(...p), crins(...p));
+  const cheveux: THREE.BufferGeometry[] = [], noeuds: THREE.BufferGeometry[] = [], t: number[] = [];
+  for (let i = 0; i < TRESSES; i++)
+    for (const x of a.attaches.slice(i * 4, i * 4 + 2)) {
+      const depart = poser(tout, ajouter(x.p, [0.05 * x.cote, 0.05, 0]), 0.012);
+      const { nattes, touffe, bout } = natte((p, k) => (k ? poser(tout, ajouter(p, [0.012 * x.cote, -0.04, 0.004]), 0.016) : depart), 0.046);
+      for (const g of [...nattes, touffe]) {
+        cheveux.push(attacher(g, a, x.p));
+        for (let k = g.attributes.position.count; k--; ) t.push(255 * (0.04 + (0.94 * i * 2) / 8));
+      }
+      noeuds.push(attacher(placer(noeud(0.056), ajouter(bout, [0.022 * x.cote, 0.004, 0]), norme([x.cote, 0.1, 0.15])), a, x.p));
+    }
+  const forme = fusion(cheveux), n = forme.attributes.normal;
+  // Un peu d'ombre sous chaque mèche, pour que le tressage se voie
+  const ombre = Uint8Array.from({ length: n.count }, (_, i) => 255 * (0.72 + 0.28 * lisse(-0.8, 0.6, n.getY(i))));
+  forme.userData = { t: Uint8Array.from(t), ombre, nuance: new Uint8Array(n.count).fill(150) };
+  return [{ forme, etoffe: 'crins' }, { forme: fusion(noeuds), etoffe: 'teinte' }];
+};
+
+const FABRIQUES: Record<Exclude<IdAccessoire, 'ailes'>, Fabrique> = { corne, bonnet, couronne, lunettes, licol, rubans, fleurs, tresses, selle, tapis, couverture };
 
 // Une forme n'est calculée qu'une fois par silhouette
 const faits = new Map<string, Morceau[]>();
@@ -377,7 +412,7 @@ export function formesAiles(a: Anatomie): Aile[] {
 
 const VUES: Record<IdAccessoire, [number, number, number]> = {
   corne: [0, -0.9, 0.5], ailes: [0.1, -0.75, 0], bonnet: [0.15, -0.25, 0], couronne: [0.75, -0.3, 0], lunettes: [0.05, -0.25, 0],
-  licol: [0.15, -0.95, 0], rubans: [0, 0, 0], fleurs: [0, 0, 0], selle: [0.3, -0.95, 0], tapis: [0.35, -0.95, 0], couverture: [0.35, -0.95, 0],
+  licol: [0.15, -0.95, 0], rubans: [0, 0, 0], fleurs: [0, 0, 0], tresses: [0, -1.57, 0], selle: [0.3, -0.95, 0], tapis: [0.35, -0.95, 0], couverture: [0.35, -0.95, 0],
 };
 /** Image de l'accessoire, dans la couleur choisie. */
 export function photographierAccessoire(photo: Photographe, id: IdAccessoire, teinte: string, a: Anatomie): string {
@@ -385,7 +420,11 @@ export function photographierAccessoire(photo: Photographe, id: IdAccessoire, te
   if (id === 'ailes') for (const x of formesAiles(a)) o.add(new THREE.Mesh(x.forme, etoffe('couleurs', '')).translateX(x.epaule[0]));
   else if (id === 'rubans') o.add(new THREE.Mesh(noeud(0.1), etoffe('teinte', teinte)));
   else if (id === 'fleurs') PETALES.slice(0, 3).forEach((p, i) => o.add(new THREE.Mesh(fleur(0.1, p).translate([-0.09, 0.1, 0.01][i], [0.05, 0.08, -0.1][i], i * 0.03), etoffe('couleurs', ''))));
-  else {
+  else if (id === 'tresses') {
+    const { nattes, touffe, bout } = natte((p, i) => (i ? [0, p[1] - 0.046, 0] : p), 0.052);
+    o.add(new THREE.Mesh(peindre(fusion([...nattes, touffe]), '#d99a3c', '#f6c766'), etoffe('couleurs', '')));
+    o.add(new THREE.Mesh(placer(noeud(0.075), [0.03, bout[1], 0], [1, 0, 0]), etoffe('teinte', teinte)));
+  } else {
     const centre = new THREE.Box3();
     for (const x of formes(id, a)) {
       const m = new THREE.Mesh(x.forme, etoffe(x.etoffe, teinte));
@@ -432,6 +471,7 @@ export function etoffe(e: Etoffe, idTeinte: string): THREE.MeshStandardMaterial 
   const { couleur } = trouverTeinte(idTeinte);
   switch (e) {
     case 'teinte': return matiere({ color: couleur, roughness: 0.62 }, 0.22);
+    case 'crins':
     case 'couleurs': return matiere({ vertexColors: true, roughness: 0.6 }, 0.2);
     case 'corne': return matiere({ vertexColors: true, roughness: 0.28, emissive: '#ffcf6b', emissiveIntensity: 0.16 }, 0.5);
     case 'verre': return matiere({ color: '#2a1840', roughness: 0.08, transparent: true, opacity: 0.72 }, 0.9);

@@ -6,13 +6,13 @@ import { des, planter, uni, type Decor } from './pre';
 
 const X = -1.9, Z = -2.2, HAUT = 4.2; // position des deux murs
 
-function vueDehors() {
+function vueDehors(nuit = false) {
   const k = document.createElement('canvas');
   k.width = k.height = 256;
   const c = k.getContext('2d')!;
   const ciel = c.createLinearGradient(0, 0, 0, 180);
-  ciel.addColorStop(0, '#6fc0f0');
-  ciel.addColorStop(1, '#dff4fc');
+  ciel.addColorStop(0, nuit ? '#1b2559' : '#6fc0f0');
+  ciel.addColorStop(1, nuit ? '#4c5da8' : '#dff4fc');
   c.fillStyle = ciel;
   c.fillRect(0, 0, 256, 256);
   const rond = (x: number, y: number, r: number, f: string) => {
@@ -21,21 +21,29 @@ function vueDehors() {
     c.arc(x, y, r, 0, 7);
     c.fill();
   };
-  rond(196, 52, 24, '#fff3b8');
-  for (const [x, y, r] of [[52, 66, 17], [74, 58, 22], [98, 67, 16]]) rond(x, y, r, '#ffffff');
-  rond(60, 330, 160, '#8fd068');
-  rond(230, 350, 175, '#7cc45c');
-  c.fillStyle = '#8a5a3c';
+  rond(196, 52, 24, nuit ? '#fff6cf' : '#fff3b8');
+  if (nuit) {
+    rond(185, 46, 21, '#222d64'); // un croissant de lune
+    for (const [x, y, r] of [[30, 34, 2.6], [66, 74, 2], [92, 26, 3], [128, 58, 2.2], [146, 20, 2.4], [228, 96, 2.6], [40, 110, 2], [104, 96, 2.4]]) rond(x, y, r, '#fffbe0');
+  } else for (const [x, y, r] of [[52, 66, 17], [74, 58, 22], [98, 67, 16]]) rond(x, y, r, '#ffffff');
+  rond(60, 330, 160, nuit ? '#2f4a63' : '#8fd068');
+  rond(230, 350, 175, nuit ? '#263d56' : '#7cc45c');
+  c.fillStyle = nuit ? '#2b2b47' : '#8a5a3c';
   c.fillRect(158, 128, 12, 60);
-  rond(164, 112, 32, '#57a94e');
-  rond(146, 126, 20, '#4b9c48');
-  rond(184, 124, 21, '#69b95a');
+  rond(164, 112, 32, nuit ? '#24405a' : '#57a94e');
+  rond(146, 126, 20, nuit ? '#203a53' : '#4b9c48');
+  rond(184, 124, 21, nuit ? '#294763' : '#69b95a');
   const t = new THREE.CanvasTexture(k);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
-export function construireStalle(scene: THREE.Scene): Decor {
+export interface Stalle extends Decor {
+  /** 0 = le jour, 1 = la nuit. */
+  nuit(u: number): void;
+}
+
+export function construireStalle(scene: THREE.Scene): Stalle {
   const r = des(21);
   const groupe = new THREE.Group();
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -62,6 +70,9 @@ export function construireStalle(scene: THREE.Scene): Decor {
   const vitre = new THREE.Mesh(new THREE.PlaneGeometry(ft, ft), new THREE.MeshBasicMaterial({ map: vueDehors(), fog: false }));
   vitre.position.set(fx, fy, Z + 0.03);
   groupe.add(vitre);
+  const vitreNuit = new THREE.Mesh(vitre.geometry, new THREE.MeshBasicMaterial({ map: vueDehors(true), fog: false, transparent: true, opacity: 0 }));
+  vitreNuit.position.set(fx, fy, Z + 0.035);
+  groupe.add(vitreNuit);
   const c1 = '#efe3d0', c2 = '#fffaf0';
   for (const s of [-1, 1]) {
     boite(0.1, ft + 0.2, 0.12, fx + (s * (ft + 0.08)) / 2, fy, Z + 0.06, c1, c2);
@@ -101,6 +112,19 @@ export function construireStalle(scene: THREE.Scene): Decor {
   const feu = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.3, 12), new THREE.MeshBasicMaterial({ color: '#ffe9a6' }));
   feu.position.set(lx, 2.8, lz);
   groupe.add(feu);
+  const k = document.createElement('canvas');
+  k.width = k.height = 128;
+  const x = k.getContext('2d')!, rond = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  rond.addColorStop(0, 'rgb(255 214 130 / 0.85)');
+  rond.addColorStop(0.35, 'rgb(255 176 80 / 0.32)');
+  rond.addColorStop(1, 'rgb(255 160 60 / 0)');
+  x.fillStyle = rond;
+  x.fillRect(0, 0, 128, 128);
+  const lueur = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(k), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }));
+  lueur.position.set(lx, 2.8, lz + 0.2);
+  lueur.scale.setScalar(2.6);
+  lueur.visible = false;
+  groupe.add(lueur);
 
   const murs = new THREE.Mesh(mergeGeometries(bois.map((g) => (g.deleteAttribute('uv'), g))), mat);
   murs.receiveShadow = true;
@@ -130,7 +154,8 @@ export function construireStalle(scene: THREE.Scene): Decor {
   }
   const paille = planter(groupe, brin, mat, lieux, couleurs);
 
-  groupe.add(new THREE.HemisphereLight('#fff3df', '#d9a868', 2.0));
+  const ambiance = new THREE.HemisphereLight('#fff3df', '#d9a868', 2.0);
+  groupe.add(ambiance);
   const soleil = new THREE.DirectionalLight('#ffe9c4', 2.1);
   soleil.position.set(4.2, 5.6, 4.4);
   soleil.castShadow = true;
@@ -142,11 +167,27 @@ export function construireStalle(scene: THREE.Scene): Decor {
   groupe.add(soleil);
 
   scene.add(groupe);
+  const fond = new THREE.Color('#6b4630'), brume = new THREE.Fog('#6b4630', 30, 60);
+  // Le jour, tout est doré. La nuit, la pièce devient bleue et la lanterne donne une lumière chaude.
+  const teinter = (c: THREE.Color, jour: string, soir: string, u: number) => c.set(jour).lerp(new THREE.Color(soir), u);
+  const nuit = (u: number) => {
+    ambiance.intensity = 2 - 1.15 * u;
+    teinter(ambiance.color, '#fff3df', '#8396ee', u);
+    teinter(ambiance.groundColor, '#d9a868', '#4a4384', u);
+    soleil.intensity = 2.1 - 1.2 * u;
+    teinter(soleil.color, '#ffe9c4', '#ffb46a', u);
+    teinter(fond, '#6b4630', '#1d1a36', u);
+    brume.color.copy(fond);
+    vitreNuit.material.opacity = u;
+    lueur.material.opacity = u;
+    lueur.visible = u > 0;
+  };
   return {
     groupe,
     soleil,
-    fond: new THREE.Color('#6b4630'),
-    brume: new THREE.Fog('#6b4630', 30, 60),
+    nuit,
+    fond,
+    brume,
     angles: [0.2, 1.45],
     hauteurs: [0.04, 0.4],
     avancer: () => {},

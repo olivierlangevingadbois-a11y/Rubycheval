@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>Rubycheval</title>
-    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse et on le caresse. Dans un pré fleuri, on crée son cheval : taille, robe, crinière, marques blanches et nom. À la sellerie, on l'habille : selle, couverture, bonnet, lunettes, rubans, fleurs, corne de licorne et ailes. En balade, on touche le sol d'un grand pré et le cheval y va, au pas, au trot ou au galop : il saute les troncs et le ruisseau, croque des pommes, trouve des fers à cheval dorés et rencontre des lapins, des canards, un renard et un faon." />
+    <meta name="claude:search" content="Un jeu de chevaux en 3D pour jeunes enfants. Dans une stalle, on donne des carottes, des pommes, du foin et de l'eau à un cheval aux formes de jouet, on le brosse, on le lave avec de la mousse, on cure ses sabots, on nettoie sa stalle, on tresse sa crinière, on le caresse et on le met au dodo. Dans un pré fleuri, on crée son cheval : taille, robe, crinière, marques blanches et nom. À la sellerie, on l'habille : selle, couverture, bonnet, lunettes, rubans, fleurs, corne de licorne et ailes. En balade, on touche le sol d'un grand pré et le cheval y va, au pas, au trot ou au galop : il saute les troncs et le ruisseau, croque des pommes, trouve des fers à cheval dorés et rencontre des lapins, des canards, un renard et un faon." />
   </head>
   <body>
     <canvas id="scene" aria-label="Un cheval dans un pré fleuri"></canvas>
@@ -19,6 +19,9 @@
         <div id="amitie" role="img"></div>
         <button id="balade" class="rond" aria-label="Partir en balade">
           <svg viewBox="0 0 100 100" aria-hidden="true"><clipPath id="hublot"><circle cx="50" cy="50" r="50" /></clipPath><g clip-path="url(#hublot)"><path d="M0 0 H100 V100 H0 Z" fill="#8fd3f7" /><circle cx="73" cy="27" r="12" fill="#ffd34d" /><path d="M14 30 C14 22 26 20 29 27 C38 23 44 34 36 37 L17 37 C10 37 9 31 14 30 Z" fill="#fff" /><path d="M0 62 C22 42 40 46 58 58 C74 46 88 46 100 54 V100 H0 Z" fill="#7cc35a" /><path d="M0 76 C30 60 66 62 100 78 V100 H0 Z" fill="#9bd76b" /><path d="M36 100 C44 86 64 82 56 72 C52 66 48 64 54 58 L59 58 C56 64 64 67 68 74 C76 86 66 92 68 100 Z" fill="#ecd09c" /><path d="M20 66 V54" stroke="#7a4f35" stroke-width="5" /><circle cx="20" cy="46" r="12" fill="#4f9e4b" /></g></svg>
+        </button>
+        <button id="dodo" class="rond petit" aria-label="Mettre le cheval au dodo">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#3a4a94" /><path d="M60 14 C36 16 20 34 22 56 C24 78 46 90 66 82 C72 79 77 75 80 70 C62 72 47 61 45 44 C43 31 49 20 60 14 Z" fill="#ffe08a" /><path d="M70 24 L73 33 L82 36 L73 39 L70 48 L67 39 L58 36 L67 33 Z" fill="#fff6cf" /><circle cx="84" cy="54" r="3" fill="#fff6cf" /><circle cx="26" cy="24" r="2.6" fill="#fff6cf" /></svg>
         </button>
         <button id="bulle" inert></button>
         <div id="outils" role="group" aria-label="Objets"></div>
@@ -39,8 +42,12 @@
       <div class="balade">
         <div id="fers" role="img"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 84 C8 60 12 16 50 16 C88 16 92 60 70 84" /></svg></div>
         <div id="allures" role="group" aria-label="Allure"></div>
-        <svg id="main" viewBox="0 0 100 100" aria-hidden="true"><circle cx="38" cy="14" r="11" /><path d="M32 60 V18 C32 10 44 10 44 18 V44 C46 38 55 39 55 46 C58 41 66 43 66 50 C70 46 77 49 77 56 V70 C77 84 68 94 54 94 C42 94 36 88 30 78 L18 60 C14 53 23 48 28 54 Z" /></svg>
       </div>
+      <svg id="main" viewBox="0 0 100 100" aria-hidden="true"><circle cx="38" cy="14" r="11" /><path d="M32 60 V18 C32 10 44 10 44 18 V44 C46 38 55 39 55 46 C58 41 66 43 66 50 C70 46 77 49 77 56 V70 C77 84 68 94 54 94 C42 94 36 88 30 78 L18 60 C14 53 23 48 28 54 Z" /></svg>
+      <button id="soleil" class="rond" aria-label="C'est le matin : réveiller le cheval">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="50" fill="#8fd3f7" /><path d="M50 8 V20 M50 80 V92 M8 50 H20 M80 50 H92 M20 20 L29 29 M71 71 L80 80 M80 20 L71 29 M29 71 L20 80" stroke="#ffb52e" stroke-width="8" stroke-linecap="round" /><circle cx="50" cy="50" r="22" fill="#ffd34d" /></svg>
+      </button>
+      <p id="zzz" aria-hidden="true"><span>z</span><span>z</span><span>z</span></p>
       <p id="plaque" hidden></p>
       <p id="legende" aria-live="polite"></p>
     </div>
@@ -55,6 +62,28 @@
       <span id="titre">Rubycheval</span>
       <span id="jouer"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 24 L78 50 L36 76 Z" /></svg></span>
     </button>
+    <button id="cadenas" aria-label="Coin des parents : garder le doigt posé">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" /><path d="M36 46 V36 C36 18 64 18 64 36 V46" /><rect x="28" y="45" width="44" height="34" rx="8" /></svg>
+    </button>
+    <dialog id="parents" aria-label="Coin des parents">
+      <form id="question">
+        <h2>Coin des parents</h2>
+        <p><label for="reponse" id="addition"></label> <input id="reponse" type="text" inputmode="numeric" maxlength="3" autocomplete="off" /></p>
+        <button class="oui">Entrer</button>
+      </form>
+      <div id="reglages">
+        <h2>Coin des parents</h2>
+        <label>Volume de la voix <input id="volume-voix" type="range" min="0" max="100" step="5" /></label>
+        <label>Volume des bruits <input id="volume-bruits" type="range" min="0" max="100" step="5" /></label>
+        <label><input id="voir-mesures" type="checkbox" /> Afficher les images par seconde</label>
+        <h3>Sauvegarde</h3>
+        <p>Ce code contient le cheval et son amitié. Garde-le avant de changer de tablette ou de désinstaller le jeu. Pour le reprendre, colle-le ici.</p>
+        <textarea id="code" rows="3" spellcheck="false" autocapitalize="off" aria-label="Code de sauvegarde"></textarea>
+        <p class="rang"><button id="copier" type="button">Copier le code</button><button id="restaurer" type="button">Utiliser ce code</button></p>
+        <p id="info" role="status"></p>
+        <p class="rang"><button id="effacer" type="button" class="non">Tout recommencer</button><button id="fermer" type="button" class="oui">Fermer</button></p>
+      </div>
+    </dialog>
     <output id="mesures" hidden></output>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -3,10 +3,19 @@
 import { niveau, progres } from '../model/amitie';
 import type { Envie } from '../model/envies';
 import type { NomObjet } from '../soins/objets';
+import { note } from '../audio/bruitages';
+import { GESTES } from '../soins/gestes';
 import type { Soins } from '../soins/soins';
 
 const $ = (id: string) => document.getElementById(id)!;
-const NOMS: Record<NomObjet, string> = { carotte: 'Carotte', pomme: 'Pomme', foin: 'Foin', eau: "Seau d'eau", brosse: 'Brosse' };
+const NOMS: Record<NomObjet, string> = { carotte: 'Carotte', pomme: 'Pomme', foin: 'Foin', eau: "Seau d'eau", brosse: 'Brosse', laver: 'Éponge', sabots: 'Cure-pied', stalle: 'Pelle', coiffer: 'Peigne' };
+/** La barre a deux pages, pour garder de gros boutons : nourrir et prendre soin. */
+const PAGES: NomObjet[][] = [['carotte', 'pomme', 'foin', 'eau'], ['brosse', 'laver', 'sabots', 'stalle', 'coiffer']];
+const IMAGES = ['pomme', 'brosse'] as const;
+let page = 0;
+let tourner: (p: number) => void = () => {};
+/** Montre la page où se trouve cet objet. */
+export const trouverOutil = (nom: NomObjet) => tourner(PAGES.findIndex((p) => p.includes(nom)));
 const COEUR = 'M50 88 C-14 46 14 2 50 30 C86 2 114 46 50 88 Z';
 
 export function installerOutils(photos: Record<NomObjet, string>, soins: Soins) {
@@ -14,8 +23,23 @@ export function installerOutils(photos: Record<NomObjet, string>, soins: Soins) 
   const boutons = {} as Record<NomObjet, HTMLButtonElement>;
   let doigt: { id: number; x: number; y: number; sorti: boolean; deja: boolean } | null = null;
 
-  for (const nom of Object.keys(NOMS) as NomObjet[]) {
+  const autre = document.createElement('button');
+  autre.className = 'page';
+  autre.onclick = () => {
+    note(page ? 1 : 3);
+    tourner(1 - page);
+  };
+  barre.append(autre);
+  tourner = (p) => {
+    page = p;
+    autre.style.backgroundImage = `url(${photos[IMAGES[1 - p]]})`;
+    autre.setAttribute('aria-label', p ? 'Voir la nourriture' : 'Voir les outils de soin');
+    for (const nom of Object.keys(boutons) as NomObjet[]) boutons[nom].hidden = !PAGES[p].includes(nom);
+  };
+
+  for (const nom of PAGES.flat()) {
     const b = document.createElement('button');
+    b.className = 'outil';
     b.setAttribute('aria-label', NOMS[nom]);
     b.style.backgroundImage = `url(${photos[nom]})`;
     boutons[nom] = b;
@@ -24,7 +48,7 @@ export function installerOutils(photos: Record<NomObjet, string>, soins: Soins) 
       if (doigt) return;
       e.preventDefault();
       b.setPointerCapture(e.pointerId);
-      doigt = { id: e.pointerId, x: e.clientX, y: e.clientY, sorti: false, deja: nom === 'brosse' && soins.brosseEnMain };
+      doigt = { id: e.pointerId, x: e.clientX, y: e.clientY, sorti: false, deja: soins.outil === nom };
       if (!doigt.deja) soins.prendre(nom, e.clientX, e.clientY);
     });
     b.addEventListener('pointermove', (e) => {
@@ -40,7 +64,7 @@ export function installerOutils(photos: Record<NomObjet, string>, soins: Soins) 
       // Simple toucher : l'objet y va tout seul. Rapporté dans la barre : on le range.
       if (sorti ? surBarre : deja) soins.lacher(true);
       else {
-        if (nom === 'brosse' && !sorti) soins.bouger(innerWidth * 0.6, innerHeight * 0.45);
+        if (GESTES[nom] && !sorti) soins.bouger(innerWidth * 0.6, innerHeight * 0.45, true);
         soins.lacher(false);
       }
     };
@@ -53,6 +77,7 @@ export function installerOutils(photos: Record<NomObjet, string>, soins: Soins) 
       soins.lacher(false);
     });
   }
+  tourner(0);
   return (tenu: NomObjet | null) => {
     for (const n of Object.keys(boutons) as NomObjet[]) boutons[n].setAttribute('aria-pressed', String(n === tenu));
   };
@@ -65,11 +90,12 @@ export function montrerEnvie(envie: Envie | null, photos: Record<NomObjet, strin
   b.classList.toggle('visible', !!envie);
   b.toggleAttribute('inert', !envie);
   if (!envie) return;
-  if (envie === 'balade') {
-    b.innerHTML = $('balade').innerHTML;
-    b.setAttribute('aria-label', 'Le cheval veut se promener');
+  if (envie === 'balade' || envie === 'dodo') {
+    b.innerHTML = $(envie).innerHTML;
+    b.setAttribute('aria-label', envie === 'dodo' ? 'Le cheval veut dormir' : 'Le cheval veut se promener');
     return;
   }
+  if (envie !== 'calin') trouverOutil(envie);
   b.innerHTML = envie === 'calin' ? MAIN : `<img src="${photos[envie]}" alt="">`;
   b.setAttribute('aria-label', envie === 'calin' ? 'Le cheval veut un câlin' : `Le cheval veut : ${NOMS[envie]}`);
 }

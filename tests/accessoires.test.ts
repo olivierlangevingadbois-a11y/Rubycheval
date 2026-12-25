@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formeMarque, formes, formesAiles } from '../src/cheval/accessoires';
+import { formeMarque, formes, formesAiles, TRESSES } from '../src/cheval/accessoires';
 import { anatomie } from '../src/cheval/anatomie';
 import type { V3 } from '../src/cheval/forme';
 import { ACCESSOIRES, basculer, TEINTES } from '../src/data/accessoires';
@@ -77,6 +77,19 @@ describe.each(['cheval', 'poney'] as const)('accessoires du %s', (s) => {
       if (n.getX(i) * p.getX(i) + n.getY(i) * (p.getY(i) - a.yCorps) < 0) envers++;
     }
     expect([dessous, envers]).toEqual([0, 0]);
+  });
+
+  it('les tresses se montrent une par une, du garrot vers la tête', () => {
+    for (const { forme: g } of formes('tresses', a)) {
+      const n = (g.index ?? g.attributes.position).count / TRESSES;
+      expect(Number.isInteger(n / 3)).toBe(true);
+      const milieu = Array.from({ length: TRESSES }, (_, t) => {
+        let z = 0;
+        for (let i = t * n; i < (t + 1) * n; i++) z += g.attributes.position.getZ(g.index ? g.index.getX(i) : i) / n;
+        return z;
+      });
+      expect([...milieu].sort((x, y) => x - y)).toEqual(milieu);
+    }
   });
 
   it('marques et ailes sont bien formées', () => {

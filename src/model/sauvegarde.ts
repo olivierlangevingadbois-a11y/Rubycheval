@@ -15,19 +15,28 @@ export interface ChevalSauve extends Apparence {
   amitie: number;
 }
 
+/** Réglages des parents : volumes de 0 à 1. */
+export interface Reglages {
+  voix: number;
+  bruits: number;
+}
+
 export interface Partie {
   version: number;
   chevaux: ChevalSauve[];
   /** Le cheval dont Ruby s'occupe en ce moment. */
   actif: string;
+  reglages: Reglages;
 }
 
 export const nouvellePartie = (): Partie => ({
   version: VERSION,
   chevaux: [{ id: 'cheval-1', nom: '', silhouette: 'cheval', robe: 'alezan', criniere: 'dore', marques: [], accessoires: [], teinte: 'rose', amitie: 0 }],
   actif: 'cheval-1',
+  reglages: { voix: 1, bruits: 1 },
 });
 
+const volume = (x: unknown) => (typeof x === 'number' && x >= 0 && x <= 1 ? x : 1);
 const mots = (x: unknown) => (Array.isArray(x) ? x.filter((m) => typeof m === 'string') : []);
 
 function lireCheval(x: unknown): ChevalSauve | null {
@@ -59,9 +68,23 @@ export function lirePartie(texte: string | null): Partie {
       version: Math.max(VERSION, Number(p.version) || 0),
       chevaux,
       actif: chevaux.some((c) => c.id === p.actif) ? p.actif! : chevaux[0].id,
+      reglages: { voix: volume(p.reglages?.voix), bruits: volume(p.reglages?.bruits) },
     };
   } catch {
     return nouvellePartie();
+  }
+}
+
+/** La partie en un seul mot, à copier ailleurs avant de changer de tablette. */
+export const coder = (p: Partie) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(p))));
+
+/** Relit un code de sauvegarde. Rien s'il est abîmé. */
+export function decoder(code: string): Partie | null {
+  try {
+    const texte = new TextDecoder().decode(Uint8Array.from(atob(code.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+    return JSON.parse(texte).chevaux.some(lireCheval) ? lirePartie(texte) : null;
+  } catch {
+    return null;
   }
 }
 

@@ -29,6 +29,8 @@ interface Genre {
   etale: number;
   vie: number;
   opacite?: number;
+  /** Presque transparent, avec un contour (bulle de savon). */
+  creux?: boolean;
 }
 
 const GENRES = {
@@ -36,6 +38,8 @@ const GENRES = {
   etoile: { dessin: etoile, contour: '#ffffff', couleurs: ['#ffd34d', '#ffe98f', '#fff6c9'], taille: 0.11, elan: 0.35, poids: 0.2, etale: 0.3, vie: 0.8 },
   miette: { dessin: rond, couleurs: ['#ffffff'], taille: 0.035, elan: 0.6, poids: 3.4, etale: 0.08, vie: 0.7 },
   goutte: { dessin: rond, couleurs: ['#7cc8f5', '#b5e3fb'], taille: 0.04, elan: 0.9, poids: 4, etale: 0.12, vie: 0.7 },
+  bulle: { dessin: rond, contour: '#ffffff', couleurs: ['#d9f4ff', '#ffe3f4', '#ffffff'], taille: 0.085, elan: 0.35, poids: -0.12, etale: 0.2, vie: 1.5, creux: true },
+  paille: { dessin: (x) => x.rect(2, 28, 60, 8), couleurs: ['#f6dd8e', '#e5bf62', '#fbe9ac'], taille: 0.17, elan: 0.1, poids: 1.6, etale: 0.7, vie: 1.1 },
   poussiere: { dessin: rond, couleurs: ['#d8c4a2', '#c9b08a'], taille: 0.13, elan: 0.25, poids: 0.1, etale: 0.12, vie: 0.7, opacite: 0.45 },
 } satisfies Record<string, Genre>;
 
@@ -70,6 +74,7 @@ export class Particules {
       x.stroke();
     }
     x.fillStyle = g.couleurs.length > 1 || !g.contour ? '#ffffff' : g.couleurs[0];
+    if (g.creux) x.globalAlpha = 0.28;
     x.fill();
     const deja = this.grains.find((q) => q.g === g) ?? this.libres.get(g)?.[0];
     const map = deja ? deja.s.material.map! : new THREE.CanvasTexture(k);
