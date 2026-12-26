@@ -3,6 +3,7 @@
 import { coffre } from './coffre';
 import { accessoire, basculer, TEINTES } from '../data/accessoires';
 import { LONGUEUR_NOM } from '../data/noms';
+import { lireDecor, type ChoixDecor } from './saison';
 import { lireRubans, type Numero } from './spectacle';
 import { basculerMarque, CRINIERES, MARQUES, ROBES, type Apparence } from '../data/robes';
 
@@ -39,6 +40,8 @@ export interface Partie {
   autocollants: string[];
   reglages: Reglages;
   poulain?: Poulain;
+  /** Le décor de l'écurie, si Ruby en a choisi un. */
+  decor?: ChoixDecor;
 }
 
 export const nouvellePartie = (): Partie => ({
@@ -89,6 +92,7 @@ export function lirePartie(texte: string | null): Partie {
       actif: chevaux.some((c) => c.id === p.actif) ? p.actif! : chevaux[0].id,
       autocollants: [...new Set(mots(p.autocollants))],
       poulain: lirePoulain(p.poulain, chevaux),
+      decor: lireDecor(p.decor),
       reglages: { voix: volume(p.reglages?.voix), bruits: volume(p.reglages?.bruits) },
     };
   } catch {

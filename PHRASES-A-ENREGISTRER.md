@@ -203,6 +203,16 @@ Le jeu les utilise déjà, sauf bal-01.
 | pou-07 | Regarde, ton poulain vient avec nous ! |
 | pou-08 | Il saute comme sa maman ! |
 
+### Les décors de fête
+
+| Code | Phrase |
+|---|---|
+| sai-01 | Comment veux-tu décorer l'écurie ? |
+| sai-02 | L'écurie est décorée pour Noël ! |
+| sai-03 | L'écurie est décorée pour l'Halloween ! |
+| sai-04 | L'écurie est décorée pour Pâques ! |
+| sai-05 | Et voilà, l'écurie est toute rangée ! |
+
 ### Le spectacle
 
 Pour les nombres, un petit silence entre chacun suffit : le jeu les dit un à la fois, pendant que
@@ -282,7 +292,7 @@ Pour l'instant, le jeu utilise sav-02, après la naissance du poulain.
 
 ---
 
-**Total : 70 phrases au lot 1 et 89 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
+**Total : 70 phrases au lot 1 et 94 au lot 2.** Chaque phrase dure 2 ou 3 secondes. Compte
 environ 15 à 20 minutes par lot, pauses comprises.
 
 **Bonus facultatif :** si Ruby veut participer, elle peut enregistrer des bruits de cheval

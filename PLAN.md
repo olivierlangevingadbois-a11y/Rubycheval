@@ -280,7 +280,7 @@ interface Partie {
 Chaque phase donne une version qu'on peut essayer sur la Fire. Taille relative : **P**
 (petite), **M** (moyenne), **G** (grande).
 
-**État :** les phases 0 à 6 et les étapes 7a, 7b et 7c sont faites. Ruby peut créer ses chevaux, en prendre soin
+**État :** toutes les phases sont faites, de 0 à 7. Ruby peut créer ses chevaux, en prendre soin
 de toutes les façons prévues, partir en balade dans quatre lieux, adopter jusqu'à six chevaux,
 gagner des rubans au spectacle et remplir son album. Il reste à mesurer la fluidité sur la vraie tablette, surtout en balade.
 
@@ -296,7 +296,7 @@ gagner des rubans au spectacle et remplir son album. Il reste à mesurer la flui
 | **7a. Nouveaux lieux** ✅ | Forêt, plage et montagne enneigée en balade, avec leurs animaux | moyenne |
 | **7b. Poulain** ✅ | Un bébé cheval qui suit sa maman | moyenne |
 | **7c. Spectacle et mini-jeux** ✅ | Rubans, compter, couleurs | moyenne |
-| **7d. Saisons** | Halloween, Noël, Pâques… en décor de l'écurie | petite |
+| **7d. Saisons** ✅ | Halloween, Noël, Pâques… en décor de l'écurie | petite |
 
 **Version « cadeau » minimale : phases 0 à 3.** Ruby a son propre cheval en 3D, elle peut le
 créer, le décorer et en prendre soin.
@@ -458,6 +458,20 @@ La phase 7 se fait en étapes, chacune avec une version jouable. **Étape 7a, le
   il reste accroché au-dessus de sa porte dans la cour. Un numéro peut se rejouer autant qu'elle veut.
 - **Trois autocollants de plus** : les deux pages de l'album sont pleines (48).
 - **La logique** est dans `src/model/spectacle.ts`, le déroulement dans `src/spectacle/spectacle.ts`.
+
+**Étape 7d, les décors de saison :**
+
+- **L'écurie se décore toute seule** selon la date de la tablette : Noël (1er décembre au 6 janvier),
+  Halloween (1er octobre au 2 novembre) et Pâques (trois semaines avant, une semaine après).
+- **Rien à manquer.** Un bouton dans la cour montre les quatre décors, toute l'année, dont « sans
+  décor ». Le choix de Ruby passe avant le calendrier, jusqu'à la fête suivante.
+- **La cour change au complet** : ciel, lumière, sol, arbres, guirlandes, et neige, feuilles ou
+  pétales qui tombent. **La stalle aussi** : guirlandes, vue par la fenêtre et petit décor.
+- **Deux surprises à toucher par fête** dans la cour : le sapin et le bonhomme de neige, les
+  citrouilles et le fantôme, le panier d'œufs et le lapin. Halloween reste souriant.
+- **Pas d'autocollant ni de récompense** liés aux fêtes.
+- **Les dates** sont dans `src/model/saison.ts`, les décors dans `src/monde/fetes.ts`. Pour essayer une
+  date : `?jour=2026-10-31` ; un décor : `?decor=paques`.
 
 ## 7. Essayer le jeu sur la tablette
 

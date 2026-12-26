@@ -55,10 +55,10 @@ const nu = (g: Geo) => {
 };
 export const fondre = (l: Geo[]) => mergeGeometries(l.map(nu));
 const V = (x: number, y: number) => new THREE.Vector2(x, y);
-const boule = (r: number, x: number, y: number, z: number, bas: string, haut = bas, n = 12) => uni(new THREE.SphereGeometry(r, n, Math.ceil(n * 0.7)).translate(x, y, z), bas, haut);
-const tube = (r1: number, r2: number, h: number, x: number, y: number, z: number, bas: string, haut = bas, n = 12) => uni(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y, z), bas, haut);
+export const boule = (r: number, x: number, y: number, z: number, bas: string, haut = bas, n = 12) => uni(new THREE.SphereGeometry(r, n, Math.ceil(n * 0.7)).translate(x, y, z), bas, haut);
+export const tube = (r1: number, r2: number, h: number, x: number, y: number, z: number, bas: string, haut = bas, n = 12) => uni(new THREE.CylinderGeometry(r1, r2, h, n).translate(x, y, z), bas, haut);
 /** Colorie chaque facette à part. */
-const facettes = (g: Geo, teinte: (i: number) => string) => {
+export const facettes = (g: Geo, teinte: (i: number) => string) => {
   const h = nu(g), c = new THREE.Color(), col: number[] = [];
   for (let i = 0; i < h.attributes.position.count; i++) col.push(...c.set(teinte(Math.floor(i / 3))).toArray());
   h.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -77,7 +77,7 @@ const envers = (g: Geo) => {
 };
 
 // --- Les arbres -------------------------------------------------------------------
-function sapin(r: Hasard, n: number, neige = false) {
+export function sapin(r: Hasard, n: number, neige = false) {
   const l = [tube(0.12, 0.17, 0.8, 0, 0.4, 0, '#7a4f35', '#94654a', 7)], teinte = r() < 0.5 ? ['#2f7d55', '#6cba79'] : ['#3a8a4c', '#83c46e'];
   for (const [y, w, h] of [[0.65, 1.0, 1.25], [1.35, 0.8, 1.1], [2.0, 0.56, 1.05]]) {
     const profil = [[0.02, 0], [w * 0.92, 0.02], [w, 0.12], [w * 0.55, h * 0.5], [0.05, h * 0.97], [0.001, h]].map(([x, z]) => V(x, z));
@@ -118,7 +118,7 @@ function palmier(r: Hasard, n = 10) {
 }
 const loinFeuillu = (bas: string, haut: string) => fondre([tube(0.15, 0.2, 1.4, 0, 0.7, 0, '#7a4f35', '#94654a', 5),
   ...[[0, 2.2, 0, 1.05], [0.7, 1.7, 0.2, 0.7], [-0.65, 1.75, -0.2, 0.75]].map(([x, y, z, t]) => uni(new THREE.IcosahedronGeometry(t, 1).translate(x, y, z), bas, haut))]);
-const AUTOMNE: Deux[] = [['#c9622e', '#f7ad52'], ['#d98a2b', '#ffd873'], ['#6a9a45', '#c0d870'], ['#b8463a', '#f28a5c']];
+export const AUTOMNE: Deux[] = [['#c9622e', '#f7ad52'], ['#d98a2b', '#ffd873'], ['#6a9a45', '#c0d870'], ['#b8463a', '#f28a5c']];
 
 // --- Les petites plantes ------------------------------------------------------------
 /** Fleur simplifiée : on en voit des centaines à la fois. */
@@ -137,7 +137,7 @@ const etoileDeMer = () => fondre([0, 1, 2, 3, 4].map((k) => uni(new THREE.Sphere
 const brins = (bas: string, haut: string) => uni(formeTouffe(), bas, haut);
 
 // --- Les objets ---------------------------------------------------------------------
-const OBJETS: Record<string, () => Geo> = {
+export const OBJETS: Record<string, () => Geo> = {
   /** Champignon géant de conte de fées. */
   champignon() {
     const pied = new THREE.LatheGeometry([[0.3, 0], [0.24, 0.3], [0.2, 0.7], [0.24, 0.95]].map(([x, y]) => V(x, y)), 14);

@@ -9,12 +9,12 @@ const verif = (nom, ok, info = '') => (ok || rates++, console.log(ok ? '  ok  ' 
 const ouvrir = async (ctx, req = 'nom=Lune') => {
   const p = await ctx.newPage();
   p.on('pageerror', (e) => verif('erreur de page', false, e.message));
-  await p.goto(`${page}?rapide&photos=0&q=3&${req}`);
+  await p.goto(`${page}?rapide&photos=0&q=3&${/(jour|decor)=/.test(req) ? '' : 'jour=2026-07-01&'}${req}`); // un jour sans fête
   await p.click('#accueil:not([disabled])', { timeout: 40000 });
   await p.waitForSelector('#ui:not([hidden])', { state: 'attached' });
   return p;
 };
-const nouveau = () => n.newContext({ viewport: { width: 560, height: 350 } });
+const nouveau = (width = 560, height = 350) => n.newContext({ viewport: { width, height } });
 const amitie = (p) => p.evaluate(() => JSON.parse(localStorage.rubycheval ?? '{"chevaux":[{"amitie":0}]}').chevaux[0].amitie);
 const attendre = (p, f, arg, timeout = 30000) => p.waitForFunction(f, arg, { timeout, polling: 100 }).then(() => true, () => false);
 const plus = (p, v) => attendre(p, (v) => JSON.parse(localStorage.rubycheval ?? '{"chevaux":[{"amitie":0}]}').chevaux[0].amitie >= v, v);
@@ -394,6 +394,45 @@ const essais = {
     await clic(p, '#boxes button:nth-child(2)');
     await lieu(p, 'stalle');
     verif('dans la stalle, tout est à sa place', await p.evaluate(() => { const g = jeu.cheval().groupe; return g.position.length() === 0 && g.rotation.y === 0 && jeu.vie().vitesse === 0 && !jeu.cheval().os.corps.children.some((x) => x === jeu.spectacle.ruban); }));
+  },
+  async saison() {
+    const c = await nouveau(720, 450); // assez grand pour que les boutons aient la même place que sur la tablette
+    await c.addInitScript(() => localStorage.rubycheval ??= '{"version":1,"actif":"cheval-1","chevaux":[{"id":"cheval-1","nom":"Lune","amitie":9},{"id":"cheval-2","nom":"Biscuit","amitie":7}]}');
+    let p = await ouvrir(c, 'jour=2026-12-24');
+    await lieu(p, 'cour');
+    const fete = () => p.evaluate(() => jeu.cour().fete());
+    verif('le 24 décembre, l’écurie est décorée toute seule', (await fete()) === 'noel' && (await dit(p, 'décorée pour Noël')));
+    // On touche pour vrai : rien ne doit couvrir le sapin ni le bonhomme de neige
+    for (const [k, nom] of [[0, 'le sapin'], [1, 'le bonhomme de neige']]) {
+      const [x, y] = await point(p, (k) => { const { o, hauteur } = jeu.cour().surprises()[k]; const v = o.getWorldPosition(o.position.clone()); return v.setY(v.y + hauteur / 2); }, k);
+      await p.mouse.click(x, y);
+      verif(`${nom} saute quand on le touche`, await attendre(p, (k) => jeu.cour().surprises()[k].o.position.y > 0.04, k));
+    }
+    await clic(p, '#boxes button:nth-child(1)');
+    await lieu(p, 'stalle');
+    verif('la stalle aussi est décorée', (await p.evaluate(() => jeu.stalle.fete())) === 'noel');
+    await clic(p, '#maison');
+    await lieu(p, 'cour');
+    verif('la fête est annoncée une seule fois', await dit(p, 'contents de te voir'));
+
+    for (const [k, id, mot] of [[2, 'halloween', 'Halloween'], [3, 'paques', 'Pâques'], [4, 'aucun', 'toute rangée']]) {
+      await clic(p, '#decorer');
+      verif(`${id} : quatre images, le décor actuel est entouré`, (await p.locator('#chemins button').count()) === 4 && (await p.locator('#chemins .choisi').count()) === 1 && (await p.locator('#chemins').isVisible()));
+      await p.locator(`#chemins button:nth-child(${k})`).click();
+      verif(`${id} : le décor change et on le dit`, (await dit(p, mot)) && (await lieu(p, 'cour')) && (await fete()) === id && !(await p.locator('#chemins').isVisible()));
+    }
+    await clic(p, '#decorer');
+    await p.mouse.click(360, 8);
+    verif('toucher à côté des images referme sans rien changer', !(await p.locator('#chemins').isVisible()) && (await fete()) === 'aucun');
+    await p.close();
+    p = await ouvrir(c, 'jour=2027-01-02');
+    await lieu(p, 'cour');
+    verif('son choix reste pendant toute la fête', (await fete()) === 'aucun');
+    await p.close();
+    p = await ouvrir(c, 'jour=2027-03-28');
+    await lieu(p, 'cour');
+    verif('à la fête suivante, le nouveau décor arrive', (await fete()) === 'paques' && (await dit(p, 'décorée pour Pâques')));
+    verif('les chevaux n’ont rien perdu', (await sauve(p)).chevaux.map((x) => x.nom + x.amitie).join() === 'Lune9,Biscuit7');
   },
   async dodo() {
     const p = await ouvrir(await nouveau(), 'nom=Lune&porte=selle,lunettes');

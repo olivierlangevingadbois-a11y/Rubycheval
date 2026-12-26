@@ -9,10 +9,12 @@ import { construireCheval, type Cheval } from '../cheval/construire';
 import { Petit } from '../cheval/petit';
 import type { Apparence } from '../data/robes';
 import { MAX_CHEVAUX } from '../model/ecurie';
+import type { IdDecor } from '../model/saison';
 import type { Numero } from '../model/spectacle';
 import { brouette, creerObjet } from '../soins/objets';
 import { rangeeCocardes } from '../spectacle/cocarde';
-import { arbre, creerCiel, creerNuages, des, formeTouffe, planter, uni, type Decor } from './pre';
+import { AMBIANCES, decorerFacade, JOUR, type Decoration } from './fetes';
+import { creerCiel, creerNuages, des, formeTouffe, planter, uni, type Decor } from './pre';
 
 const PAS = 1.32, OUVERTURE = 0.98, PORTE = 0.86, HAUT = 2.12, MUR = 2.75;
 const ROUGES = ['#cf5a4e', '#c8534a', '#d4634f', '#c55048'];
@@ -29,6 +31,13 @@ export interface Cour extends Decor {
   vivre(dt: number, regard: THREE.Vector3): void;
   /** Où afficher ce qui va avec un box : le milieu de sa porte, et le haut de son ouverture. */
   reperes(i: number): { porte: THREE.Vector3; haut: THREE.Vector3; demi: number };
+  /** Installe le décor d'une fête, ou le range. */
+  decorer(id: IdDecor): void;
+  /** Le décor touché réagit. */
+  toucher(rayon: THREE.Ray): ReturnType<Decoration['toucher']>;
+  /** Le décor installé, et ce qu'on peut y toucher (pour les essais). */
+  fete(): IdDecor | null;
+  surprises(): Decoration['surprises'];
   /** Où est le poulain. */
   bebe(): { pieds: THREE.Vector3; tete: THREE.Vector3; demi: number };
 }
@@ -89,11 +98,12 @@ export function construireCour(scene: THREE.Scene): Cour {
   tout.push(uni(new THREE.CylinderGeometry(0.09, 0.09, L + 0.7, 10).rotateZ(Math.PI / 2).translate(CX, 4.22, -1.62), '#5f72a8', '#8a9ccf'));
   boite(L + 0.4, 1.4, 0.06, CX, 3.4, -1.8, '#6f82b8');
 
-  // Des fanions sous le toit
+  // Des fanions sous le toit, quand il n'y a pas de fête
+  const fanions: THREE.BufferGeometry[] = [];
   const teintes = ['#f4697b', '#fba352', '#fbdc5c', '#74cf7a', '#5fb0ee', '#a57be0'];
   for (let i = 0, x = X0; x < X1; x += 0.27, i++) {
     const f = new THREE.Shape([new THREE.Vector2(-0.1, 0), new THREE.Vector2(0.1, 0), new THREE.Vector2(0, -0.2)]);
-    tout.push(uni(new THREE.ShapeGeometry(f).translate(x + 0.13, 2.56 - 0.1 * Math.abs(Math.sin(((x - X0) * Math.PI) / (PAS * 1.5))), 0.6), teintes[i % 6]).toNonIndexed());
+    fanions.push(uni(new THREE.ShapeGeometry(f).translate(x + 0.13, 2.56 - 0.1 * Math.abs(Math.sin(((x - X0) * Math.PI) / (PAS * 1.5))), 0.6), teintes[i % 6]).toNonIndexed());
   }
 
   // Dans la cour : du foin, une clôture, et des arbres derrière
@@ -111,11 +121,16 @@ export function construireCour(scene: THREE.Scene): Cour {
       boite(0.12, 0.95, 0.12, x, 0.47, -0.5, creme, blanc);
       for (const y of [0.42, 0.76]) boite(1.1, 0.09, 0.05, x + s * 0.55, y, -0.5, creme, blanc);
     }
-  for (const [x, z, s] of [[-3.4, -3.4, 1.25], [-5.6, -2.2, 1], [-1.1, -5.4, 1.7], [2.4, -6, 1.9], [5.4, -5.6, 1.7], [9.6, -3.2, 1.3], [11.8, -2.4, 1.05]]) tout.push(arbre(r, 1).scale(s, s, s).translate(x, 0, z));
 
   const batiment = new THREE.Mesh(mergeGeometries(tout.map((g) => (g.deleteAttribute('uv'), g.index ? g.toNonIndexed() : g))), mat);
   batiment.castShadow = batiment.receiveShadow = true;
-  groupe.add(batiment);
+  const ligneFanions = new THREE.Mesh(mergeGeometries(fanions), mat);
+  const arbres = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+  const planterArbres = (formes: THREE.BufferGeometry[]) => {
+    arbres.geometry.dispose();
+    arbres.geometry = mergeGeometries([[-3.4, -3.4, 1.25], [-5.6, -2.2, 1], [-1.1, -5.4, 1.7], [2.4, -6, 1.9], [5.4, -5.6, 1.7], [9.6, -3.2, 1.3], [11.8, -2.4, 1.05]].map(([x, z, s], i) => formes[i % formes.length].clone().scale(s, s, s).translate(x, 0, z)));
+  };
+  groupe.add(batiment, ligneFanions, arbres);
 
   // Les volets des box vides
   const volets = Array.from({ length: MAX_CHEVAUX }, (_, i) => {
@@ -133,15 +148,21 @@ export function construireCour(scene: THREE.Scene): Cour {
   // Le sol : du sable devant les box, de l'herbe plus loin
   const sol = new THREE.PlaneGeometry(44, 30, 88, 60).rotateX(-Math.PI / 2).translate(CX, 0, 1);
   const p = sol.attributes.position, col = new Float32Array(p.count * 3);
-  const sable = new THREE.Color('#eed7a4'), ombre = new THREE.Color('#e0c288'), herbe = new THREE.Color('#8fce63'), loin = new THREE.Color('#b9e08a'), c = new THREE.Color();
+  sol.setAttribute('color', new THREE.BufferAttribute(col, 3));
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), z = p.getZ(i), bord = Math.sin(x * 0.9) * 0.3 + Math.sin(x * 2.3 + 1) * 0.12;
-    const cour = THREE.MathUtils.smoothstep(z, -1.4, -0.4) * (1 - THREE.MathUtils.smoothstep(z, 2.7 + bord, 3.4 + bord)) * (1 - THREE.MathUtils.smoothstep(Math.abs(x - CX), L / 2 + 0.9, L / 2 + 1.7));
-    c.copy(herbe).lerp(loin, 0.5 + 0.5 * Math.sin(x * 0.7 + z * 0.5)).lerp(new THREE.Color().copy(ombre).lerp(sable, 0.5 + 0.5 * Math.sin(x * 2.1 + z * 3.3)), cour).toArray(col, i * 3);
+    const x = p.getX(i), z = p.getZ(i);
     p.setY(i, z < -6 ? Math.min(3, ((-6 - z) ** 2) * 0.05) * (1 + 0.4 * Math.sin(x * 0.4)) : 0);
   }
-  sol.setAttribute('color', new THREE.BufferAttribute(col, 3));
   sol.computeVertexNormals();
+  const peindreSol = (t: typeof JOUR.sol) => {
+    const [sable, ombre, herbe, loin] = [t.sable, t.ombre, t.herbe, t.loin].map((x) => new THREE.Color(x)), c = new THREE.Color(), d = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), bord = Math.sin(x * 0.9) * 0.3 + Math.sin(x * 2.3 + 1) * 0.12;
+      const cour = THREE.MathUtils.smoothstep(z, -1.4, -0.4) * (1 - THREE.MathUtils.smoothstep(z, 2.7 + bord, 3.4 + bord)) * (1 - THREE.MathUtils.smoothstep(Math.abs(x - CX), L / 2 + 0.9, L / 2 + 1.7));
+      c.copy(herbe).lerp(loin, 0.5 + 0.5 * Math.sin(x * 0.7 + z * 0.5)).lerp(d.copy(ombre).lerp(sable, 0.5 + 0.5 * Math.sin(x * 2.1 + z * 3.3)), cour).toArray(col, i * 3);
+    }
+    sol.attributes.color.needsUpdate = true;
+  };
   const terre = new THREE.Mesh(sol, mat);
   terre.receiveShadow = true;
   groupe.add(terre);
@@ -154,15 +175,17 @@ export function construireCour(scene: THREE.Scene): Cour {
     lieux.push(m);
     if (lieux.length % 5 === 0) fleurs.push(m);
   }
-  const semis = planter(groupe, formeTouffe(), mat, lieux);
+  const matHerbe = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const touffes = planter(groupe, formeTouffe(), matHerbe, lieux);
   const petale = uni(new THREE.IcosahedronGeometry(0.05, 1).scale(1, 0.6, 1).translate(0, 0.17, 0), '#ffffff');
-  semis.push(...planter(groupe, petale, mat, fleurs, fleurs.map((_, i) => new THREE.Color(['#ff9ec4', '#ffffff', '#ffd95a', '#c9b3ff'][i % 4]))));
-  groupe.add(creerCiel());
+  const boutons = planter(groupe, petale, mat, fleurs, fleurs.map((_, i) => new THREE.Color(['#ff9ec4', '#ffffff', '#ffd95a', '#c9b3ff'][i % 4])));
+  const ciel = creerCiel();
+  groupe.add(ciel);
   const nuages = creerNuages(r);
   groupe.add(nuages);
 
-  groupe.add(new THREE.HemisphereLight('#e6f3ff', '#d8bf8c', 1.9));
-  const soleil = new THREE.DirectionalLight('#fff0d6', 2.4);
+  const voute = new THREE.HemisphereLight(), soleil = new THREE.DirectionalLight();
+  groupe.add(voute);
   soleil.position.set(CX + 4, 7, 6.5);
   soleil.target.position.set(CX, 0.6, 0);
   soleil.castShadow = true;
@@ -192,16 +215,62 @@ export function construireCour(scene: THREE.Scene): Cour {
   let petit: Petit | null = null, clePetit = '';
   const place = new THREE.Vector3();
   let visibles = 3, temps = 0, images = 0;
+  const fond = new THREE.Color(), brume = new THREE.Fog('#ffffff', 26, 60);
+
+  // Le décor de fête : il change aussi le ciel, la lumière, le sol et les arbres
+  let fete: Decoration | null = null, grand: THREE.Group | null = null, quantite = 1, avant = 0;
+  let montre: IdDecor | null = null;
+  const decorer = (id: IdDecor) => {
+    if (id === montre) return;
+    montre = id;
+    fete?.liberer();
+    fete = grand = null;
+    const a = id === 'aucun' ? JOUR : AMBIANCES[id], { haut: h, bas: b } = ciel.material.uniforms;
+    h.value.set(a.ciel[0]);
+    b.value.set(a.ciel[1]);
+    fond.set(a.ciel[0]);
+    brume.color.set(a.brume);
+    voute.color.set(a.lumiere[0]);
+    voute.groundColor.set(a.lumiere[1]);
+    voute.intensity = a.lumiere[2];
+    soleil.color.set(a.lumiere[3]);
+    soleil.intensity = a.lumiere[4];
+    peindreSol(a.sol);
+    planterArbres(a.arbres(des(33)));
+    for (const m of touffes) m.visible = !!a.herbe;
+    for (const m of boutons) m.visible = a.fleurs;
+    matHerbe.color.setRGB(...(a.herbe ?? [1, 1, 1]));
+    ligneFanions.visible = id === 'aucun';
+    if (id === 'aucun') return;
+    fete = decorerFacade(id, { boxes: Array.from({ length: MAX_CHEVAUX }, (_, i) => i * PAS), pas: PAS, x0: X0, x1: X1, linteau: HAUT + 0.03, ouverture: OUVERTURE });
+    grand = fete.grand();
+    fete.compagnon().position.set(-0.72, 0, 0.8);
+    fete.densite(quantite);
+    groupe.add(fete.groupe);
+  };
+  decorer('aucun');
 
   return {
     groupe,
     soleil,
-    fond: new THREE.Color('#5db4ec'),
-    brume: new THREE.Fog('#cfeaf4', 26, 60),
+    fond,
+    brume,
     angles: [-Infinity, Infinity],
     hauteurs: [0, 1],
-    avancer: (t) => { nuages.rotation.y = t * 0.006; },
-    densite: (d) => { for (const m of semis) m.count = Math.round(m.userData.total * d); },
+    avancer(t) {
+      nuages.rotation.y = t * 0.006;
+      fete?.vivre(Math.min(0.3, t - avant));
+      avant = t;
+    },
+    densite(d) {
+      quantite = d;
+      for (const m of [...touffes, ...boutons]) m.count = Math.round(m.userData.total * d);
+      fete?.densite(d);
+    },
+    decorer,
+    toucher: (rayon) => fete?.toucher(rayon) ?? null,
+    fete: () => montre,
+    surprises: () => fete?.surprises ?? [],
 
     loger(looks, bebe) {
       const anciens = new Map(habitants.map((h) => [h.cle, h]));
@@ -256,9 +325,10 @@ export function construireCour(scene: THREE.Scene): Cour {
     cadrer(camera, n) {
       visibles = Math.min(MAX_CHEVAUX, Math.max(3, n));
       const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      // De la place à gauche pour les boutons de l'écran
-      const demi = (visibles * PAS + 1.15) / 2, d = Math.max(demi / (tan * camera.aspect), 1.62 / tan);
-      const x = ((visibles - 1) * PAS) / 2 - 0.36;
+      // De la place à gauche pour les boutons de l'écran, et à droite pour le grand objet de la fête
+      const plus = fete ? 1.15 : 0, demi = (visibles * PAS + 1.15 + plus) / 2, d = Math.max(demi / (tan * camera.aspect), 1.62 / tan);
+      const x = ((visibles - 1) * PAS) / 2 - 0.36 + plus / 2;
+      grand?.position.set((visibles - 0.5) * PAS + 0.46, 0, 0.85);
       camera.position.set(x, 1.75, d + 0.3);
       camera.lookAt(x, 1.24, 0);
       camera.updateMatrixWorld();

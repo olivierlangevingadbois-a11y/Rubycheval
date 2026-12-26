@@ -406,3 +406,15 @@ export function danse() {
     else goutte(t + i * temps, 150, 95, 0.16, 0.4);
   }
 }
+/** Le refrain de « Vive le vent », joué par des grelots. */
+export function grelots() {
+  if (!ctx) return;
+  const t = ctx.currentTime + 0.03, temps = 0.21;
+  [[4, 1], [4, 1], [4, 2], [4, 1], [4, 1], [4, 2], [4, 1], [7, 1], [0, 1.5], [2, 0.5], [4, 3]].reduce((d, [n, l]) => {
+    const f = 1046.5 * 2 ** (n / 12);
+    goutte(t + d * temps, f, f, 0.3 * l + 0.1, 0.15);
+    goutte(t + d * temps, f * 2.76, f * 2.76, 0.12, 0.035);
+    return d + l;
+  }, 0);
+  for (let i = 0; i < 14; i++) froissement(t + i * temps, 0.05, 6800, i % 2 ? 0.09 : 0.16);
+}

@@ -19,6 +19,7 @@ import { niveau, POINTS } from './model/amitie';
 import { coffre } from './model/coffre';
 import { MAX_CHEVAUX, prochain, visite, visiteur } from './model/ecurie';
 import { Envies, ENVIES, type Envie, type Soin } from './model/envies';
+import { choisirDecor, decorActuel, DECORS, type IdDecor } from './model/saison';
 import { FIGURES, NUMEROS, recevoirRuban } from './model/spectacle';
 import { aDecouvrir, avance, ouvert, ouverts } from './model/lieux';
 import { Photos } from './model/photos';
@@ -43,6 +44,7 @@ import { cheminsOuverts, fermerChemins, montrerChemins } from './ui/chemins';
 import { montrerBoxes, placerBoxes, type Box } from './ui/cour';
 import { Panneau } from './ui/panneau';
 import { installerParents } from './ui/parents';
+import { imageDecor } from './ui/saisons';
 import { battreCoeur, installerOutils, montrerAmitie, montrerEnvie, trouverOutil } from './ui/stalle';
 import { passage, POSES, themesLook, themesPhoto, themesSellerie, type Changement, type Portraits } from './ui/themes';
 import { decouperCheval, detourer, rondeLieu, vignetteAutocollant } from './ui/vignettes';
@@ -389,6 +391,7 @@ function partirEnBalade() {
   dire('bal-02');
   soins.ranger();
   montrerChemins(
+    'Où veux-tu aller ?',
     LIEUX.map((l) => ({ ...l, image: (imagesLieux[l.id] ??= peindreVignette(l.toile, 440).toDataURL('image/jpeg', 0.85)), ouvert: ouvert(partie, l), nouveau: aDecouvrir(partie, l), plein: avance(partie, l) })),
     (c) => {
       if (c.ouvert) return versBalade(c.id);
@@ -618,7 +621,8 @@ function zoneTouchee(x: number, y: number, qui = cheval) {
 }
 
 function caresser(x: number, y: number) {
-  if (lieu === 'cour' || (lieu === 'piste' && !spectacle!.calme)) return;
+  if (lieu === 'cour') return void toucherDecor(x, y);
+  if (lieu === 'piste' && !spectacle!.calme) return;
   const z = zoneTouchee(x, y);
   if (nuit.t >= 0) return void (z && nuit.t > 3 && dire('soi-17'));
   if (soins.occupe) return;
@@ -630,7 +634,7 @@ function caresser(x: number, y: number) {
   }
   const bebe = petitTouche(x, y, z);
   if (bebe) return calinerPetit(bebe);
-  if (!z) return;
+  if (!z) return void (lieu === 'stalle' && toucherDecor(x, y));
   const dansStalle = lieu === 'stalle';
   if (z.nom === 'tete' || z.nom === 'cou' || (z.nom === 'corps' && envies.actuelle === 'calin' && dansStalle)) {
     if (!vie.reagir('calin')) return;
@@ -793,6 +797,7 @@ function creer() {
 // --- La cour : tous les chevaux ----------------------------------------------------
 let boxes: Box[] = [];
 function preparerCour() {
+  decorer();
   const attend = visite(partie), plein = prochain(partie);
   const b = partie.poulain, maman = b && mamanDe(partie, b);
   cour.loger([...partie.chevaux, ...(attend ? [visiteur(partie)] : [])], b ? { look: lookBebe(partie, b), box: partie.chevaux.indexOf(maman!) } : null);
@@ -839,7 +844,57 @@ function accueillir() {
 
 function versCour() {
   note(0);
-  allerA('cour', () => dire(visite(partie) ? 'rec-05' : partie.chevaux.length > 1 ? 'acc-03' : 'acc-04'));
+  allerA('cour', () => dire(motCour(partie.chevaux.length > 1 ? 'acc-03' : 'acc-04')));
+}
+/** Ce qu'on dit en arrivant dans la cour : d'abord ce qui est nouveau. */
+function motCour(sinon: CodePhrase): CodePhrase {
+  if (visite(partie)) return 'rec-05';
+  const id = decorActuel(partie, aujourdhui());
+  if (feteDite === id) return sinon;
+  feteDite = id;
+  return DECORS.find((d) => d.id === id)!.voix;
+}
+
+// --- Les décors de saison ------------------------------------------------------------
+const aujourdhui = () => (options.has('jour') ? new Date(`${options.get('jour')}T12:00`) : new Date());
+/** Le décor déjà annoncé depuis l'ouverture du jeu. */
+let feteDite: IdDecor = 'aucun';
+if (DECORS.some((d) => d.id === options.get('decor'))) choisirDecor(partie, options.get('decor') as IdDecor, aujourdhui());
+function decorer() {
+  const id = decorActuel(partie, aujourdhui());
+  cour.decorer(id);
+  stalle.decorer(id);
+}
+const imagesDecors: Partial<Record<IdDecor, string>> = {};
+$('decorer').onclick = () => {
+  if ($('voile').classList.contains('ferme')) return;
+  note(5);
+  dire('sai-01');
+  const actuel = decorActuel(partie, aujourdhui());
+  montrerChemins(
+    "Comment veux-tu décorer l'écurie ?",
+    DECORS.map((d) => ({ ...d, image: (imagesDecors[d.id] ??= imageDecor(d.id, decouper)), ouvert: true, choisi: d.id === actuel })),
+    ({ id, voix }) => {
+      if (id === actuel) return note(0), fermerChemins();
+      note(4);
+      allerA('cour', () => {
+        reussite(id !== 'aucun');
+        dire(voix);
+      }, () => {
+        fermerChemins();
+        choisirDecor(partie, id, aujourdhui());
+        sauver(partie);
+        feteDite = id;
+      });
+    },
+  );
+};
+/** Toucher le sapin, les citrouilles, le lapin… */
+function toucherDecor(x: number, y: number) {
+  rayon.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2), camera);
+  const t = (lieu === 'cour' ? cour : stalle).toucher(rayon.ray);
+  if (t) particules.lancer(t.grain, t.ou, 12, t.teintes);
+  return !!t;
 }
 
 // --- L'album et les photos -----------------------------------------------------------
@@ -1080,7 +1135,7 @@ async function demarrer() {
   montrerAmitie(ami.amitie);
   installerParents(partie, () => photos.vider());
   guetterVisite();
-  if (options.has('rapide')) Object.assign(window, { jeu: { soins, crottins, vue, get envies() { return envies; }, get ami() { return ami; }, get petit() { return petit; }, get spectacle() { return spectacle; }, partie, nuit, album, photos, vie: () => vie, cheval: () => cheval, cour: () => cour, camera } }); // pour scripts/jouer.mjs
+  if (options.has('rapide')) Object.assign(window, { jeu: { soins, crottins, vue, get envies() { return envies; }, get ami() { return ami; }, get petit() { return petit; }, get spectacle() { return spectacle; }, partie, nuit, album, photos, vie: () => vie, cheval: () => cheval, cour: () => cour, stalle, camera } }); // pour scripts/jouer.mjs
 
   const chargement = Math.round(performance.now() - debut);
   let avant = performance.now();
@@ -1165,7 +1220,7 @@ async function demarrer() {
       vie.reagir('hennir');
       hennissement(ton());
       dire('acc-01');
-      if (ou === 'cour') setTimeout(() => lieu === 'cour' && dire(visite(partie) ? 'rec-05' : 'rec-09'), 2200);
+      if (ou === 'cour') setTimeout(() => lieu === 'cour' && dire(motCour('rec-09')), 2200);
       if (nouveau) setTimeout(() => panneau.guide && dire(ami.amitie > 0 ? 'cre-06' : 'cre-01'), 2200);
     });
   };

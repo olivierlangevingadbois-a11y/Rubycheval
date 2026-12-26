@@ -131,6 +131,7 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
 .carre { position: fixed; left: max(16px, env(safe-area-inset-left)); top: 16px; }
 .carre.deux { top: calc(var(--cote) + 34px); }
 .carre.trois { top: calc(var(--cote) * 2 + 52px); }
+.carre.quatre { top: calc(var(--cote) * 3 + 70px); }
 /* Un nouveau cheval attend dans la cour, ou un nouveau chemin est ouvert */
 #maison[data-cadeau] { overflow: visible; border-color: #ffd34d; animation: battre 1.5s ease-in-out infinite; }
 :is(#balade, #dodo)[data-cadeau] { box-shadow: 0 0 0 7px #ffd34d, 0 6px 0 7px rgb(91 53 36 / 0.32); }
@@ -147,10 +148,11 @@ button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; }
   background: rgb(91 53 36 / 0.55);
 }
 [data-chemins] #chemins { display: grid; }
-[data-chemins] :is(.stalle, #plaque), [data-chemins] ~ #cadenas { visibility: hidden; }
+[data-chemins] :is(.stalle, .cour, #plaque), [data-chemins] ~ #cadenas { visibility: hidden; }
 [data-chemins] #legende { bottom: 22px; }
 #chemins button { position: relative; aspect-ratio: 0.82; border: clamp(5px, 1.2vmin, 10px) solid var(--creme); border-radius: 26px; background: var(--creme) center / cover; box-shadow: 0 1vmin 0 rgb(91 53 36 / 0.4); transition: transform 0.15s; }
 #chemins button:active { transform: translateY(4px) scale(0.96); }
+#chemins .choisi { border-color: #ffd34d; box-shadow: 0 0 0 4px #ffd34d, 0 1vmin 0 4px rgb(91 53 36 / 0.4); }
 #chemins .ferme::before { content: ''; position: absolute; inset: 0; border-radius: 16px; background: rgb(214 203 190 / 0.72); }
 #chemins svg { position: absolute; display: block; }
 #chemins .ferme svg { left: 24%; top: 50%; width: 52%; transform: translateY(-50%); overflow: visible; }

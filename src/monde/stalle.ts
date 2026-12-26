@@ -2,17 +2,28 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { IdDecor } from '../model/saison';
+import { decorerStalle, type Decoration } from './fetes';
 import { des, planter, uni, type Decor } from './pre';
 
 const X = -1.9, Z = -2.2, HAUT = 4.2; // position des deux murs
 
-function vueDehors(nuit = false) {
+/** Ce qu'on voit par la fenêtre : le ciel, l'astre, les deux collines, et les trois boules de l'arbre. */
+interface Vue { ciel: [string, string]; astre: string; collines: [string, string]; arbre: [string, string, string] }
+const VUES: Record<IdDecor, Vue> = {
+  aucun: { ciel: ['#6fc0f0', '#dff4fc'], astre: '#fff3b8', collines: ['#8fd068', '#7cc45c'], arbre: ['#57a94e', '#4b9c48', '#69b95a'] },
+  noel: { ciel: ['#86bdf0', '#eef6fd'], astre: '#fffbe6', collines: ['#ffffff', '#e2ecf8'], arbre: ['#3a8a4c', '#3a8a4c', '#3a8a4c'] },
+  halloween: { ciel: ['#7a5bb5', '#ffc58a'], astre: '#ffe9a8', collines: ['#d9a24e', '#c98a3c'], arbre: ['#e8843a', '#d96f30', '#f5a650'] },
+  paques: { ciel: ['#6fc3f2', '#ffeef6'], astre: '#fff3b8', collines: ['#9ade74', '#86cf66'], arbre: ['#ffb3d1', '#f79ac0', '#ffcfe1'] },
+};
+function vueDehors(nuit = false, id: IdDecor = 'aucun') {
+  const v = VUES[id];
   const k = document.createElement('canvas');
   k.width = k.height = 256;
   const c = k.getContext('2d')!;
   const ciel = c.createLinearGradient(0, 0, 0, 180);
-  ciel.addColorStop(0, nuit ? '#1b2559' : '#6fc0f0');
-  ciel.addColorStop(1, nuit ? '#4c5da8' : '#dff4fc');
+  ciel.addColorStop(0, nuit ? '#1b2559' : v.ciel[0]);
+  ciel.addColorStop(1, nuit ? '#4c5da8' : v.ciel[1]);
   c.fillStyle = ciel;
   c.fillRect(0, 0, 256, 256);
   const rond = (x: number, y: number, r: number, f: string) => {
@@ -21,18 +32,44 @@ function vueDehors(nuit = false) {
     c.arc(x, y, r, 0, 7);
     c.fill();
   };
-  rond(196, 52, 24, nuit ? '#fff6cf' : '#fff3b8');
+  rond(196, 52, 24, nuit ? '#fff6cf' : v.astre);
   if (nuit) {
     rond(185, 46, 21, '#222d64'); // un croissant de lune
     for (const [x, y, r] of [[30, 34, 2.6], [66, 74, 2], [92, 26, 3], [128, 58, 2.2], [146, 20, 2.4], [228, 96, 2.6], [40, 110, 2], [104, 96, 2.4]]) rond(x, y, r, '#fffbe0');
   } else for (const [x, y, r] of [[52, 66, 17], [74, 58, 22], [98, 67, 16]]) rond(x, y, r, '#ffffff');
-  rond(60, 330, 160, nuit ? '#2f4a63' : '#8fd068');
-  rond(230, 350, 175, nuit ? '#263d56' : '#7cc45c');
+  if (id === 'paques' && !nuit) ['#f4697b', '#fba352', '#fbdc5c', '#74cf7a', '#5fb0ee', '#a57be0'].forEach((f, i) => {
+    c.strokeStyle = f;
+    c.lineWidth = 7;
+    c.beginPath();
+    c.arc(96, 190, 116 - i * 6.6, Math.PI, 0);
+    c.stroke();
+  });
+  const neige = id === 'noel';
+  rond(60, 330, 160, nuit ? (neige ? '#8fa6d6' : '#2f4a63') : v.collines[0]);
+  rond(230, 350, 175, nuit ? (neige ? '#7c94c8' : '#263d56') : v.collines[1]);
   c.fillStyle = nuit ? '#2b2b47' : '#8a5a3c';
   c.fillRect(158, 128, 12, 60);
-  rond(164, 112, 32, nuit ? '#24405a' : '#57a94e');
-  rond(146, 126, 20, nuit ? '#203a53' : '#4b9c48');
-  rond(184, 124, 21, nuit ? '#294763' : '#69b95a');
+  if (neige) {
+    // Un sapin, et des flocons
+    const etage = (y: number, l: number, f: string) => {
+      c.fillStyle = f;
+      c.beginPath();
+      c.moveTo(164, y - l * 1.25);
+      c.lineTo(164 + l, y);
+      c.lineTo(164 - l, y);
+      c.fill();
+    };
+    for (const [y, l] of [[160, 40], [130, 33], [102, 25]]) {
+      etage(y, l, nuit ? '#24405a' : v.arbre[0]);
+      etage(y - l * 0.62, l * 0.5, nuit ? '#a9bce4' : '#ffffff');
+    }
+    const r = des(3);
+    for (let i = 0; i < 34; i++) rond(r(0, 256), r(0, 200), r(1.6, 3.6), '#ffffff');
+  } else {
+    rond(164, 112, 32, nuit ? '#24405a' : v.arbre[0]);
+    rond(146, 126, 20, nuit ? '#203a53' : v.arbre[1]);
+    rond(184, 124, 21, nuit ? '#294763' : v.arbre[2]);
+  }
   const t = new THREE.CanvasTexture(k);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -41,6 +78,13 @@ function vueDehors(nuit = false) {
 export interface Stalle extends Decor {
   /** 0 = le jour, 1 = la nuit. */
   nuit(u: number): void;
+  /** Installe le décor d'une fête, ou le range. */
+  decorer(id: IdDecor): void;
+  /** Le décor touché réagit. */
+  toucher(rayon: THREE.Ray): ReturnType<Decoration['toucher']>;
+  /** Le décor installé, et ce qu'on peut y toucher (pour les essais). */
+  fete(): IdDecor;
+  surprises(): Decoration['surprises'];
 }
 
 export function construireStalle(scene: THREE.Scene): Stalle {
@@ -182,15 +226,33 @@ export function construireStalle(scene: THREE.Scene): Stalle {
     lueur.material.opacity = u;
     lueur.visible = u > 0;
   };
+  let fete: Decoration | null = null, montre: IdDecor = 'aucun', avant = 0;
   return {
     groupe,
     soleil,
     nuit,
+    decorer(id) {
+      if (id === montre) return;
+      montre = id;
+      fete?.liberer();
+      fete = id === 'aucun' ? null : decorerStalle(id, X, Z);
+      if (fete) groupe.add(fete.groupe);
+      for (const [v, noir] of [[vitre, false], [vitreNuit, true]] as const) {
+        v.material.map?.dispose();
+        v.material.map = vueDehors(noir, id);
+      }
+    },
+    toucher: (rayon) => fete?.toucher(rayon) ?? null,
+    fete: () => montre,
+    surprises: () => fete?.surprises ?? [],
     fond,
     brume,
     angles: [0.2, 1.45],
     hauteurs: [0.04, 0.4],
-    avancer: () => {},
+    avancer(t) {
+      fete?.vivre(Math.min(0.3, t - avant));
+      avant = t;
+    },
     densite: (d) => { for (const m of paille) m.count = Math.round(m.userData.total * d); },
   };
 }

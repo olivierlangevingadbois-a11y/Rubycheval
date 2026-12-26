@@ -148,6 +148,12 @@ export const PHRASES = {
   'rec-07': 'Un ruban pour ton cheval !',
   'rec-08': 'Choisis un beau décor pour la photo !',
   'rec-09': 'Quel cheval veux-tu voir ?',
+
+  'sai-01': "Comment veux-tu décorer l'écurie ?",
+  'sai-02': "L'écurie est décorée pour Noël !",
+  'sai-03': "L'écurie est décorée pour l'Halloween !",
+  'sai-04': "L'écurie est décorée pour Pâques !",
+  'sai-05': "Et voilà, l'écurie est toute rangée !",
 } as const;
 
 export type CodePhrase = keyof typeof PHRASES;

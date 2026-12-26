@@ -151,14 +151,14 @@ export interface DecorBalade extends Decor {
   arcEnCiel(cap: number | null): void;
 }
 
-/** Flocons ou feuilles qui tombent autour de la caméra, et reviennent par le haut. */
-function creerChute({ n, teintes, taille, vitesse, vent, feuille }: NonNullable<Paysage['chute']>) {
-  const r = des(12), g = new THREE.BufferGeometry(), c = new THREE.Color(), BOITE = [26, 11, 26];
+/** Flocons ou feuilles qui tombent autour de la caméra, et reviennent par le haut. `temps` : l'horloge qui les fait bouger. */
+export function creerChute({ n, teintes, taille, vitesse, vent, feuille }: NonNullable<Paysage['chute']>, temps = commun.temps, BOITE = [26, 11, 26]) {
+  const r = des(12), g = new THREE.BufferGeometry(), c = new THREE.Color();
   g.setAttribute('position', new THREE.Float32BufferAttribute(Array.from({ length: n * 3 }, (_, i) => r(0, BOITE[i % 3])), 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, (_, i) => c.set(teintes[i % teintes.length]).toArray()).flat(), 3));
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTemps: commun.temps, uOeil: { value: new THREE.Vector3() }, uTaille: { value: 1 } },
+    uniforms: { uTemps: temps, uOeil: { value: new THREE.Vector3() }, uTaille: { value: 1 } },
     vertexShader: `uniform float uTemps, uTaille; uniform vec3 uOeil; attribute vec3 color; varying vec4 vC; varying float vTour;
       void main() {
         vec3 b = vec3(${BOITE.map((x) => x.toFixed(1)).join(',')});
